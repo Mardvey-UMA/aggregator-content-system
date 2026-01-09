@@ -1,31 +1,42 @@
-# Config Service Dockerfile
-FROM eclipse-temurin:21-jre-alpine
-
-LABEL maintainer="contentagg-team"
-LABEL description="Config Service - Centralized configuration management"
-
-# Create non-root user
-RUN addgroup -g 1001 -S appgroup && \
-    adduser -u 1001 -S appuser -G appgroup
-
+# Build stage
+FROM gradle:9.1-jdk25 AS build
 WORKDIR /app
 
-# Copy the built jar
-COPY build/libs/*-SNAPSHOT.jar app.jar
+# Copy gradle files for dependency caching
+COPY gradle.properties .
+COPY build.gradle.kts .
+COPY settings.gradle.kts .
 
-# Set ownership
-RUN chown -R appuser:appgroup /app
+# Copy source code
+COPY src ./src
 
-USER appuser
+# Build application
+RUN gradle --no-daemon clean bootJar -x test
+
+# Runtime stage
+FROM eclipse-temurin:25-jre-alpine
+WORKDIR /app
+
+# Install bash for scripts
+RUN apk add --no-cache bash
+
+# Copy jar from build stage
+COPY --from=build /app/build/libs/*.jar app.jar
+
+# Create non-root user
+RUN addgroup -S spring && adduser -S spring -G spring
+USER spring:spring
 
 # Expose port
 EXPOSE 8081
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD wget --spider -q http://localhost:8081/actuator/health || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost:8081/actuator/health || exit 1
 
-# JVM options for containers
-ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=50.0"
-
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+# Run application
+ENTRYPOINT ["java", \
+    "-Djava.security.egd=file:/dev/./urandom", \
+    "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE:production}", \
+    "-jar", \
+    "app.jar"]
