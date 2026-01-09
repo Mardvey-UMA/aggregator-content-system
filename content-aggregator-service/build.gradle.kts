@@ -1,50 +1,113 @@
+val javaVersion: String by project
+val postgresqlVersion: String by project
+val hikariVersion: String by project
+val liquibaseVersion: String by project
+val jooqVersion: String by project
+val springKafkaVersion: String by project
+val kafkaClientsVersion: String by project
+val protobufVersion: String by project
+val grpcVersion: String by project
+val lombokVersion: String by project
+val guavaVersion: String by project
+val commonsCodecVersion: String by project
+val caffeineVersion: String by project
+val slf4jVersion: String by project
+val logbackVersion: String by project
+val micrometerVersion: String by project
+val springdocOpenapiVersion: String by project
+val testcontainersVersion: String by project
+val awaitilityVersion: String by project
+
 plugins {
-    id("org.springframework.boot")
-    id("io.spring.dependency-management")
     java
+    id("org.springframework.boot") version "3.5.6"
+    id("io.spring.dependency-management") version "1.1.7"
+    id("com.google.protobuf") version "0.9.4"
+}
+
+group = "com.contentagg"
+version = "0.1.0-SNAPSHOT"
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+repositories {
+    mavenCentral()
 }
 
 dependencies {
-    // Spring Boot
-    implementation(libs.spring.boot.starter.web)
-    implementation(libs.spring.boot.starter.data.jpa)
-    implementation(libs.spring.boot.starter.actuator)
-
-    // Our common modules
-    implementation(project(":common:common-domain"))
-    implementation(project(":common:common-kafka"))
-    implementation(project(":common:common-api"))
-
-    // Kafka
-    implementation(libs.bundles.kafka)
+    // Spring Boot Starters
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.springframework.boot:spring-boot-starter-cache")
 
     // Database
-    implementation(libs.postgresql)
-    implementation(libs.flyway.core)
-    implementation(libs.flyway.database.postgresql)
-    // NOTE: hibernate-types-60 has compatibility issues with Hibernate 6.4+
-    // Using Hibernate's native @JdbcTypeCode instead for JSONB support
-    // implementation("com.vladmihalcea:hibernate-types-60:2.21.1")
+    implementation("org.postgresql:postgresql:${postgresqlVersion}")
+    implementation("com.zaxxer:HikariCP:${hikariVersion}")
+    implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
+    implementation("org.jooq:jooq:${jooqVersion}")
 
-    // Observability
-    implementation(libs.bundles.observability.metrics)
-    implementation(libs.bundles.logging)
+    // Kafka
+    implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
+    implementation("org.apache.kafka:kafka-clients:${kafkaClientsVersion}")
 
-    // Documentation
-    implementation(libs.springdoc.openapi.ui)
+    // Protobuf & gRPC
+    implementation("com.google.protobuf:protobuf-java:${protobufVersion}")
+    implementation("com.google.protobuf:protobuf-java-util:${protobufVersion}")
+    implementation("io.grpc:grpc-stub:${grpcVersion}")
+    implementation("io.grpc:grpc-protobuf:${grpcVersion}")
 
     // Utilities
-    implementation(libs.guava)
-    compileOnly(libs.lombok)
-    annotationProcessor(libs.lombok)
+    compileOnly("org.projectlombok:lombok:${lombokVersion}")
+    annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
+    implementation("com.google.guava:guava:${guavaVersion}")
+    implementation("commons-codec:commons-codec:${commonsCodecVersion}")
+    implementation("com.github.ben-manes.caffeine:caffeine:${caffeineVersion}")
+
+    // Logging
+    implementation("org.slf4j:slf4j-api:${slf4jVersion}")
+    implementation("ch.qos.logback:logback-classic:${logbackVersion}")
+
+    // Observability
+    implementation("io.micrometer:micrometer-core:${micrometerVersion}")
+    implementation("io.micrometer:micrometer-registry-prometheus:${micrometerVersion}")
+
+    // Documentation
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocOpenapiVersion}")
 
     // Testing
-    testImplementation(libs.spring.boot.starter.test)
-    testImplementation(libs.spring.kafka.test)
-    testImplementation(libs.testcontainers.junit.jupiter)
-    testImplementation(libs.testcontainers.postgresql)
-    testImplementation(libs.testcontainers.kafka)
-    testImplementation("org.awaitility:awaitility:4.2.0")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.kafka:spring-kafka-test")
+    testImplementation("org.testcontainers:postgresql:${testcontainersVersion}")
+    testImplementation("org.testcontainers:kafka:${testcontainersVersion}")
+    testImplementation("org.awaitility:awaitility:${awaitilityVersion}")
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs("build/generated/source/proto/main/java")
+        }
+    }
+}
+
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:${protobufVersion}"
+    }
+}
+
+tasks.withType<JavaCompile> {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-parameters")
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
 }
 
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
