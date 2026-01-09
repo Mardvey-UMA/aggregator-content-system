@@ -5,9 +5,8 @@ val liquibaseVersion: String by project
 val jooqVersion: String by project
 val springKafkaVersion: String by project
 val kafkaClientsVersion: String by project
-val protobufVersion: String by project
-val grpcVersion: String by project
-val lombokVersion: String by project
+val jacksonVersion: String by project
+val hibernateValidatorVersion: String by project
 val guavaVersion: String by project
 val commonsCodecVersion: String by project
 val caffeineVersion: String by project
@@ -22,7 +21,6 @@ plugins {
     java
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
-    id("com.google.protobuf") version "0.9.4"
 }
 
 group = "com.contentagg"
@@ -32,6 +30,15 @@ java {
     sourceCompatibility = JavaVersion.toVersion(javaVersion)
     targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
+
+// JOOQ source sets - uncomment when JOOQ code generation is enabled
+// sourceSets {
+//     main {
+//         java {
+//             srcDirs("src/main/generated/jooq")
+//         }
+//     }
+// }
 
 repositories {
     mavenCentral()
@@ -44,26 +51,30 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-cache")
+    implementation("org.springframework.boot:spring-boot-starter-quartz")
 
     // Database
     implementation("org.postgresql:postgresql:${postgresqlVersion}")
     implementation("com.zaxxer:HikariCP:${hikariVersion}")
     implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
-    implementation("org.jooq:jooq:${jooqVersion}")
+    // JOOQ - uncomment when code generation is enabled
+    // implementation("org.jooq:jooq:${jooqVersion}")
 
     // Kafka
     implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
     implementation("org.apache.kafka:kafka-clients:${kafkaClientsVersion}")
 
-    // Protobuf & gRPC
-    implementation("com.google.protobuf:protobuf-java:${protobufVersion}")
-    implementation("com.google.protobuf:protobuf-java-util:${protobufVersion}")
-    implementation("io.grpc:grpc-stub:${grpcVersion}")
-    implementation("io.grpc:grpc-protobuf:${grpcVersion}")
+    // Serialization (JSON instead of Protobuf)
+    implementation("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}")
+
+    // Validation
+    implementation("org.hibernate.validator:hibernate-validator:${hibernateValidatorVersion}")
 
     // Utilities
-    compileOnly("org.projectlombok:lombok:${lombokVersion}")
-    annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
+    // Lombok removed - not used and incompatible with Java 25
+    // compileOnly("org.projectlombok:lombok:${lombokVersion}")
+    // annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
     implementation("com.google.guava:guava:${guavaVersion}")
     implementation("commons-codec:commons-codec:${commonsCodecVersion}")
     implementation("com.github.ben-manes.caffeine:caffeine:${caffeineVersion}")
@@ -87,19 +98,45 @@ dependencies {
     testImplementation("org.awaitility:awaitility:${awaitilityVersion}")
 }
 
-sourceSets {
-    main {
-        java {
-            srcDirs("build/generated/source/proto/main/java")
-        }
-    }
-}
-
-protobuf {
-    protoc {
-        artifact = "com.google.protobuf:protoc:${protobufVersion}"
-    }
-}
+// JOOQ Configuration - commented out until JOOQ code generation is needed
+// The project uses JPA for now. To generate JOOQ code:
+// 1. Start PostgreSQL database
+// 2. Run: ./gradlew generateJooq
+//
+// jooq {
+//     configurations {
+//         create("main") {
+//             generateSchemaSourceOnCompilation.set(false)
+//             jooqConfiguration {
+//                 logging = org.jooq.meta.jaxb.Logging.WARN
+//
+//                 generator {
+//                     database {
+//                         name = "org.jooq.meta.PostgreSQLDatabase"
+//                         url = "jdbc:postgresql://localhost:5432/content_db"
+//                         username = "content_user"
+//                         password = "content_password"
+//                         schema = "public"
+//                     }
+//
+//                     generate {
+//                         isPojos = true
+//                         isDaos = false
+//                         isRecords = true
+//                         isImmutablePojos = true
+//                         isFluentSetters = true
+//                         isJavaTimeTypes = true
+//                     }
+//
+//                     target {
+//                         packageName = "com.contentagg.aggregator.db"
+//                         directory = "src/main/generated/jooq"
+//                     }
+//                 }
+//             }
+//         }
+//     }
+// }
 
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"

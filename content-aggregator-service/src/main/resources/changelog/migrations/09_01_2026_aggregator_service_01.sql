@@ -1,104 +1,100 @@
--- Create tables for aggregator service
--- liquibase formatted sql
+-- Liquibase migration for content-aggregator-service
+-- Author: Claude
+-- Date: 2026-01-09
 
-CREATE TABLE IF NOT EXISTS unified_content (
-    id UUID DEFAULT gen_random_uuid(),
+-- ============================================================================
+-- TABLE: aggregated_content
+-- ============================================================================
+-- Change Set: create_aggregated_content_table
+-- Description: Stores aggregated content from all parsers with deduplication
+
+CREATE TABLE IF NOT EXISTS aggregated_content (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     content_hash VARCHAR(64) NOT NULL,
-    source_type VARCHAR(50) NOT NULL,
+    title VARCHAR(500),
+    description TEXT,
     source_id VARCHAR(255) NOT NULL,
-    published_at TIMESTAMP NOT NULL,
-    title TEXT,
-    content TEXT,
-    content_vector TSVECTOR,
-    media JSONB,
-    author JSONB,
-    stats JSONB,
-    metadata JSONB,
+    source_type VARCHAR(50) NOT NULL,
     url VARCHAR(2048),
-    language VARCHAR(10),
-    status VARCHAR(50) DEFAULT 'ACTIVE',
-    tags TEXT[],
+    published_at TIMESTAMP NOT NULL,
+    author VARCHAR(255),
+    media JSONB,
+    metadata JSONB,
     created_at TIMESTAMP DEFAULT NOW() NOT NULL,
-    updated_at TIMESTAMP DEFAULT NOW() NOT NULL,
-    PRIMARY KEY (id, published_at)
-) PARTITION BY RANGE (published_at);
+    updated_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
 
--- Create partitions by month for 2025
-CREATE TABLE IF NOT EXISTS unified_content_2025_01 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-01-01') TO ('2025-02-01');
+-- Indexes for aggregated_content
+CREATE INDEX IF NOT EXISTS idx_aggregated_content_hash ON aggregated_content(content_hash);
+CREATE INDEX IF NOT EXISTS idx_aggregated_content_source_id ON aggregated_content(source_id);
+CREATE INDEX IF NOT EXISTS idx_aggregated_content_source_type ON aggregated_content(source_type);
+CREATE INDEX IF NOT EXISTS idx_aggregated_content_published_at ON aggregated_content(published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_aggregated_content_created_at ON aggregated_content(created_at DESC);
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_02 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-02-01') TO ('2025-03-01');
+-- Composite index for source + published_at queries
+CREATE INDEX IF NOT EXISTS idx_aggregated_content_source_published ON aggregated_content(source_type, published_at DESC);
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_03 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-03-01') TO ('2025-04-01');
+-- Unique constraint for content deduplication
+CREATE UNIQUE INDEX IF NOT EXISTS uk_aggregated_content_hash ON aggregated_content(content_hash);
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_04 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-04-01') TO ('2025-05-01');
+-- Comments for documentation
+COMMENT ON TABLE aggregated_content IS 'Stores aggregated content from all parsers with deduplication by content hash';
+COMMENT ON COLUMN aggregated_content.content_hash IS 'SHA-256 hash of content for deduplication';
+COMMENT ON COLUMN aggregated_content.source_id IS 'ID of the source (e.g., channel username, hub alias)';
+COMMENT ON COLUMN aggregated_content.source_type IS 'Type of source (TELEGRAM_CHANNEL, HABR_COMPANY, etc.)';
+COMMENT ON COLUMN aggregated_content.media IS 'JSONB field with media attachments (images, videos)';
+COMMENT ON COLUMN aggregated_content.metadata IS 'JSONB field with additional metadata';
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_05 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-05-01') TO ('2025-06-01');
+-- ============================================================================
+-- TABLE: parser_metrics
+-- ============================================================================
+-- Change Set: create_parser_metrics_table
+-- Description: Stores parser performance metrics
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_06 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-06-01') TO ('2025-07-01');
+CREATE TABLE IF NOT EXISTS parser_metrics (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    source_id VARCHAR(255) NOT NULL,
+    source_type VARCHAR(50) NOT NULL,
+    posts_count INTEGER NOT NULL DEFAULT 0,
+    errors_count INTEGER NOT NULL DEFAULT 0,
+    avg_processing_time_ms INTEGER,
+    last_processed_at TIMESTAMP,
+    date DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_07 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-07-01') TO ('2025-08-01');
+-- Indexes for parser_metrics
+CREATE INDEX IF NOT EXISTS idx_parser_metrics_source_id ON parser_metrics(source_id);
+CREATE INDEX IF NOT EXISTS idx_parser_metrics_source_type ON parser_metrics(source_type);
+CREATE INDEX IF NOT EXISTS idx_parser_metrics_date ON parser_metrics(date DESC);
+CREATE INDEX IF NOT EXISTS idx_parser_metrics_source_date ON parser_metrics(source_id, date DESC);
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_08 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-08-01') TO ('2025-09-01');
+-- Unique constraint for one record per source per day
+CREATE UNIQUE INDEX IF NOT EXISTS uk_parser_metrics_source_date ON parser_metrics(source_id, date);
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_09 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-09-01') TO ('2025-10-01');
+-- Comments for documentation
+COMMENT ON TABLE parser_metrics IS 'Stores daily parser performance metrics per source';
+COMMENT ON COLUMN parser_metrics.posts_count IS 'Number of posts processed on this date';
+COMMENT ON COLUMN parser_metrics.errors_count IS 'Number of errors encountered on this date';
+COMMENT ON COLUMN parser_metrics.avg_processing_time_ms IS 'Average processing time in milliseconds';
+COMMENT ON COLUMN parser_metrics.last_processed_at IS 'Timestamp of last processed content';
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_10 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-10-01') TO ('2025-11-01');
+-- ============================================================================
+-- TRIGGERS: Updated timestamp
+-- ============================================================================
 
-CREATE TABLE IF NOT EXISTS unified_content_2025_11 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-11-01') TO ('2025-12-01');
-
-CREATE TABLE IF NOT EXISTS unified_content_2025_12 PARTITION OF unified_content
-    FOR VALUES FROM ('2025-12-01') TO ('2026-01-01');
-
--- Default partition for dates outside the defined range
-CREATE TABLE IF NOT EXISTS unified_content_default PARTITION OF unified_content
-    DEFAULT;
-
--- Create indexes for performance
-CREATE INDEX IF NOT EXISTS idx_unified_content_hash
-    ON unified_content(content_hash);
-
-CREATE INDEX IF NOT EXISTS idx_unified_content_source
-    ON unified_content(source_type, source_id);
-
-CREATE INDEX IF NOT EXISTS idx_unified_content_published
-    ON unified_content(published_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_unified_content_status
-    ON unified_content(status);
-
--- Full-text search index
-CREATE INDEX IF NOT EXISTS idx_unified_content_fts
-    ON unified_content USING GIN(content_vector);
-
--- Unique constraint for deduplication
-CREATE UNIQUE INDEX IF NOT EXISTS idx_unified_content_unique_hash
-    ON unified_content(content_hash, published_at);
-
--- Create trigger for updated_at
-CREATE OR REPLACE FUNCTION update_unified_content_updated_at()
+-- Function to update updated_at timestamp
+CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
 BEGIN
     NEW.updated_at = NOW();
     RETURN NEW;
 END;
-$$ language 'plpgsql';
+$$ LANGUAGE plpgsql;
 
-CREATE TRIGGER update_unified_content_updated_at
-    BEFORE UPDATE ON unified_content
+-- Trigger for aggregated_content
+DROP TRIGGER IF EXISTS update_aggregated_content_updated_at ON aggregated_content;
+CREATE TRIGGER update_aggregated_content_updated_at
+    BEFORE UPDATE ON aggregated_content
     FOR EACH ROW
-    EXECUTE FUNCTION update_unified_content_updated_at();
-
-COMMENT ON TABLE unified_content IS 'Aggregated content from all sources';
-COMMENT ON COLUMN unified_content.content_hash IS 'SHA-256 hash for deduplication';
-COMMENT ON COLUMN unified_content.content_vector IS 'Full-text search vector';
+    EXECUTE FUNCTION update_updated_at_column();
