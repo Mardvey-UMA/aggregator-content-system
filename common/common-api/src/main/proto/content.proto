@@ -1,0 +1,273 @@
+syntax = "proto3";
+
+package com.contentagg.api;
+
+option java_multiple_files = true;
+option java_package = "com.contentagg.common.api";
+option java_outer_classname = "ContentProto";
+
+// Timestamp utility (standard protobuf type)
+import "google/protobuf/timestamp.proto";
+
+// RawContent represents unprocessed content from external sources
+// Published to Kafka topics: raw-content-telegram, raw-content-habr, etc.
+message RawContent {
+  // Unique identifier for this content (UUID format)
+  string content_id = 1;
+
+  // Source type (e.g., TELEGRAM_CHANNEL, HABR_ARTICLE, VCRU_POST, RSS_ENTRY)
+  string source_type = 2;
+
+  // Source-specific identifier (e.g., channel username, article ID, feed URL)
+  string source_id = 3;
+
+  // Publication timestamp (Unix epoch milliseconds)
+  int64 published_at = 4;
+
+  // Content title (optional, may be empty for some sources)
+  string title = 5;
+
+  // Text content (main body)
+  string text = 6;
+
+  // Media attachments (photos, videos, documents)
+  repeated Media media = 7;
+
+  // Original raw data in JSON format (for debugging and reprocessing)
+  string raw_data = 8;
+
+  // SHA-256 hash of normalized content for deduplication
+  string content_hash = 9;
+
+  // Author information (if available)
+  Author author = 10;
+
+  // Additional metadata (source-specific)
+  map<string, string> metadata = 11;
+
+  // Content URL (if available)
+  string url = 12;
+
+  // Language code (ISO 639-1, e.g., "ru", "en")
+  string language = 13;
+
+  // Processing timestamp (when this message was created)
+  int64 processing_timestamp = 14;
+}
+
+// UnifiedContent represents deduplicated and normalized content
+// Stored in PostgreSQL and published to unified-content topic
+message UnifiedContent {
+  // Unique identifier (UUID)
+  string id = 1;
+
+  // SHA-256 hash for deduplication
+  string content_hash = 2;
+
+  // Source type
+  string source_type = 3;
+
+  // Source identifier
+  string source_id = 4;
+
+  // Publication timestamp (Unix epoch milliseconds)
+  int64 published_at = 5;
+
+  // Content title
+  string title = 6;
+
+  // Normalized content text
+  string content = 7;
+
+  // Media attachments
+  repeated Media media = 8;
+
+  // Metadata (additional fields)
+  map<string, string> metadata = 9;
+
+  // Creation timestamp in the system
+  int64 created_at = 10;
+
+  // Author information
+  Author author = 11;
+
+  // Content URL
+  string url = 12;
+
+  // Language code
+  string language = 13;
+
+  // Tags/categories extracted from content
+  repeated string tags = 14;
+
+  // Content status (ACTIVE, ARCHIVED, DELETED)
+  ContentStatus status = 15;
+
+  // View/interaction statistics
+  ContentStats stats = 16;
+}
+
+// Media attachment (photo, video, document, audio)
+message Media {
+  // Unique media identifier (UUID)
+  string media_id = 1;
+
+  // Media type
+  MediaType media_type = 2;
+
+  // Path in MinIO storage (e.g., telegram-media/2024/11/uuid.jpg)
+  string minio_path = 3;
+
+  // File size in bytes
+  int64 size_bytes = 4;
+
+  // MIME type (e.g., image/jpeg, video/mp4)
+  string mime_type = 5;
+
+  // Original filename (if available)
+  string filename = 6;
+
+  // Media dimensions (for images/videos)
+  MediaDimensions dimensions = 7;
+
+  // Duration in seconds (for audio/video)
+  int32 duration_seconds = 8;
+
+  // Thumbnail path in MinIO (for videos/documents)
+  string thumbnail_path = 9;
+
+  // Download URL (if from external source)
+  string download_url = 10;
+
+  // SHA-256 hash of the media file
+  string file_hash = 11;
+}
+
+// Media dimensions (for images and videos)
+message MediaDimensions {
+  int32 width = 1;
+  int32 height = 2;
+}
+
+// Author information
+message Author {
+  // Author identifier (username, user ID, etc.)
+  string author_id = 1;
+
+  // Display name
+  string display_name = 2;
+
+  // Username (e.g., @username for Telegram)
+  string username = 3;
+
+  // Author type (USER, CHANNEL, BOT, COMPANY)
+  AuthorType author_type = 4;
+
+  // Profile URL (if available)
+  string profile_url = 5;
+
+  // Avatar URL (if available)
+  string avatar_url = 6;
+
+  // Is verified account
+  bool verified = 7;
+}
+
+// Content statistics
+message ContentStats {
+  // Number of views
+  int64 views = 1;
+
+  // Number of likes/reactions
+  int64 likes = 2;
+
+  // Number of comments
+  int64 comments = 3;
+
+  // Number of shares/forwards
+  int64 shares = 4;
+
+  // Last updated timestamp
+  int64 last_updated = 5;
+}
+
+// Media type enumeration
+enum MediaType {
+  MEDIA_TYPE_UNKNOWN = 0;
+  MEDIA_TYPE_PHOTO = 1;
+  MEDIA_TYPE_VIDEO = 2;
+  MEDIA_TYPE_DOCUMENT = 3;
+  MEDIA_TYPE_AUDIO = 4;
+  MEDIA_TYPE_VOICE = 5;
+  MEDIA_TYPE_STICKER = 6;
+  MEDIA_TYPE_ANIMATION = 7;
+}
+
+// Author type enumeration
+enum AuthorType {
+  AUTHOR_TYPE_UNKNOWN = 0;
+  AUTHOR_TYPE_USER = 1;
+  AUTHOR_TYPE_CHANNEL = 2;
+  AUTHOR_TYPE_BOT = 3;
+  AUTHOR_TYPE_COMPANY = 4;
+  AUTHOR_TYPE_GROUP = 5;
+}
+
+// Content status enumeration
+enum ContentStatus {
+  CONTENT_STATUS_UNKNOWN = 0;
+  CONTENT_STATUS_ACTIVE = 1;
+  CONTENT_STATUS_ARCHIVED = 2;
+  CONTENT_STATUS_DELETED = 3;
+  CONTENT_STATUS_DRAFT = 4;
+}
+
+// Error response for failed processing
+message ErrorResponse {
+  // Error code
+  string error_code = 1;
+
+  // Error message
+  string error_message = 2;
+
+  // Original content ID that failed
+  string content_id = 3;
+
+  // Timestamp of the error
+  int64 timestamp = 4;
+
+  // Stack trace (for debugging)
+  string stack_trace = 5;
+
+  // Retry count
+  int32 retry_count = 6;
+}
+
+// Batch processing request (for bulk operations)
+message BatchContentRequest {
+  repeated RawContent contents = 1;
+
+  // Batch identifier
+  string batch_id = 2;
+
+  // Processing priority (1-10, higher is more important)
+  int32 priority = 3;
+}
+
+// Batch processing response
+message BatchContentResponse {
+  // Number of successfully processed items
+  int32 success_count = 1;
+
+  // Number of failed items
+  int32 failed_count = 2;
+
+  // Processing duration in milliseconds
+  int64 processing_duration_ms = 3;
+
+  // Individual errors (if any)
+  repeated ErrorResponse errors = 4;
+
+  // Batch identifier
+  string batch_id = 5;
+}

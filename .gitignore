@@ -1,0 +1,28 @@
+# Ignore Gradle project-specific cache directory
+.gradle
+.claude
+.mcp.json
+# Ignore Gradle build output directory
+build
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+CLAUDE.md
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Application
+application-local.yml
+application-dev.yml

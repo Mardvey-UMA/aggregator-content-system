@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: rss-parser-service-test
+
+  threads:
+    virtual:
+      enabled: true
+
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: com.contentagg.common.kafka.ProtobufSerializer
+
+server:
+  port: 0  # Random port
+
+# Disable Config Client completely for tests
+config:
+  service:
+    enabled: false
+    url: http://localhost:8081
+    poll-interval: 24h
+
+# RSS settings
+rss:
+  client:
+    timeout: 30000
+    user-agent: ContentAggregator-Test/1.0
+    max-entries-per-poll: 5
+    connection-timeout: 10000
+
+# MinIO (configured via @DynamicPropertySource)
+minio:
+  endpoint: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin123
+  bucket-name: rss-media-test
+
+# Kafka topics
+kafka:
+  topics:
+    raw-content: raw-content-rss
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+
+logging:
+  level:
+    com.contentagg: DEBUG
+    org.springframework.kafka: WARN
+    com.rometools: INFO

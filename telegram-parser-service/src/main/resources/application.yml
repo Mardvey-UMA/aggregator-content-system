@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: telegram-parser-service
+
+  threads:
+    virtual:
+      enabled: true  # Enable Virtual Threads
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: com.contentagg.common.kafka.ProtobufSerializer
+      acks: all
+      retries: 3
+      properties:
+        max.in.flight.requests.per.connection: 1
+        enable.idempotence: true
+
+server:
+  port: 8082
+
+# OpenAPI Configuration
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+# Config Client settings
+config:
+  service:
+    url: http://localhost:8081
+    source-type: TELEGRAM_CHANNEL
+    poll-interval: 30s
+    cache-ttl: 1m
+
+# Telegram settings
+telegram:
+  api-id: ${TELEGRAM_API_ID:0}
+  api-hash: ${TELEGRAM_API_HASH:}
+  phone-number: ${TELEGRAM_PHONE_NUMBER:}
+  session-path: ${user.home}/.telegram-parser/session
+  download-path: ${user.home}/.telegram-parser/downloads
+
+# MinIO settings
+minio:
+  endpoint: http://localhost:9010
+  access-key: minioadmin
+  secret-key: minioadmin123
+  bucket-name: telegram-media
+
+# Kafka topics
+kafka:
+  topics:
+    raw-content: raw-content-telegram
+
+# Monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    com.contentagg: DEBUG
+    it.tdlight: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: rss-parser-service
+
+  threads:
+    virtual:
+      enabled: true  # Enable Virtual Threads for I/O operations
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: com.contentagg.common.kafka.ProtobufSerializer
+      acks: all
+      retries: 3
+      properties:
+        max.in.flight.requests.per.connection: 1
+        enable.idempotence: true
+
+server:
+  port: 8085
+
+# OpenAPI Configuration
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+# Config Client settings
+config:
+  service:
+    url: http://localhost:8081
+    source-type: RSS_FEED
+    poll-interval: 30s
+    cache-ttl: 1m
+
+# RSS Parser settings
+rss:
+  client:
+    timeout: 15000  # 15 seconds timeout for feed fetching
+    user-agent: ContentAggregator/1.0
+    max-entries-per-poll: 20  # Limit entries per poll cycle
+    connection-timeout: 10000  # 10 seconds connection timeout
+
+# MinIO settings
+minio:
+  endpoint: http://localhost:9010
+  access-key: minioadmin
+  secret-key: minioadmin123
+  bucket-name: rss-media
+
+# Kafka topics
+kafka:
+  topics:
+    raw-content: raw-content-rss
+
+# Monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    com.contentagg: DEBUG
+    com.rometools: INFO  # Rome RSS library logging
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

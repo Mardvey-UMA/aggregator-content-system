@@ -1,0 +1,79 @@
+spring:
+  application:
+    name: vcru-parser-service
+
+  threads:
+    virtual:
+      enabled: true  # Enable Virtual Threads for I/O operations
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: com.contentagg.common.kafka.ProtobufSerializer
+      acks: all
+      retries: 3
+      properties:
+        max.in.flight.requests.per.connection: 1
+        enable.idempotence: true
+
+server:
+  port: 8084
+
+# OpenAPI Configuration
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+# Config Client settings
+config:
+  service:
+    url: http://localhost:8081
+    source-type: VCRU_ARTICLE
+    poll-interval: 30s
+    cache-ttl: 1m
+
+# VC.ru API settings
+vcru:
+  api:
+    base-url: https://api.vc.ru
+    timeout: 10s
+    rate-limit: 30  # requests per minute
+  html:
+    user-agent: ContentAggregator/1.0
+    timeout: 10s
+
+# MinIO settings
+minio:
+  endpoint: http://localhost:9010
+  access-key: minioadmin
+  secret-key: minioadmin123
+  bucket-name: vcru-media
+
+# Kafka topics
+kafka:
+  topics:
+    raw-content: raw-content-vcru
+
+# Monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    com.contentagg: DEBUG
+    org.springframework.web.reactive.function.client: DEBUG  # WebClient logging
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
