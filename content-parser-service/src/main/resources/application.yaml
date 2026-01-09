@@ -1,0 +1,85 @@
+spring:
+  application:
+    name: content-parser-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: ${JPA_SHOW_SQL:false}
+  liquibase:
+    enabled: true
+    change-log: classpath:changelog/changelog.yaml
+    contexts: ${LIQUIBASE_CONTEXTS:production}
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=30m
+
+server:
+  port: ${SERVER_PORT:8083}
+  shutdown: graceful
+
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  topics:
+    raw-content-habr: ${KAFKA_TOPIC_RAW_CONTENT_HABR:raw-content-habr}
+    raw-content-rss: ${KAFKA_TOPIC_RAW_CONTENT_RSS:raw-content-rss}
+    raw-content-telegram: ${KAFKA_TOPIC_RAW_CONTENT_TELEGRAM:raw-content-telegram}
+    raw-content-vcru: ${KAFKA_TOPIC_RAW_CONTENT_VCRU:raw-content-vcru}
+  producer:
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    value-serializer: com.contentagg.parser.integration.kafka.ProtobufSerializer
+    acks: ${KAFKA_PRODUCER_ACKS:all}
+    retries: ${KAFKA_PRODUCER_RETRIES:3}
+
+config:
+  service:
+    url: ${CONFIG_SERVICE_URL:http://localhost:8081}
+    poll-interval: ${CONFIG_POLL_INTERVAL:30000}
+    cache-ttl: ${CONFIG_CACHE_TTL:60000}
+
+parser:
+  telegram:
+    api-id: ${TELEGRAM_API_ID}
+    api-hash: ${TELEGRAM_API_HASH}
+    phone: ${TELEGRAM_PHONE}
+  habr:
+    base-url: ${HABR_BASE_URL:https://habr.com}
+    rate-limit: ${HABR_RATE_LIMIT:100}
+  vcru:
+    base-url: ${VCRU_BASE_URL:https://api.vc.ru}
+    rate-limit: ${VCRU_RATE_LIMIT:100}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS:health,info,metrics,prometheus}
+  endpoint:
+    health:
+      show-details: ${MANAGEMENT_HEALTH_DETAILS:always}
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.contentagg: ${LOG_LEVEL_APP:DEBUG}
+    org.springframework.kafka: ${LOG_LEVEL_KAFKA:INFO}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
