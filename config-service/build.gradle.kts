@@ -24,6 +24,7 @@ plugins {
     java
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
+    id("nu.studer.jooq") version "8.2.1"
 }
 
 group = "com.contentagg"
@@ -33,6 +34,15 @@ java {
     sourceCompatibility = JavaVersion.toVersion(javaVersion)
     targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
+
+// JOOQ source sets - uncomment when JOOQ code generation is enabled
+// sourceSets {
+//     main {
+//         java {
+//             srcDirs("src/main/generated/jooq")
+//         }
+//     }
+// }
 
 repositories {
     mavenCentral()
@@ -50,7 +60,9 @@ dependencies {
     implementation("org.postgresql:postgresql:${postgresqlVersion}")
     implementation("com.zaxxer:HikariCP:${hikariVersion}")
     implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
-    implementation("org.jooq:jooq:${jooqVersion}")
+    // JOOQ - uncomment when JOOQ code generation is enabled
+    // implementation("org.jooq:jooq:${jooqVersion}")
+    // jooqGenerator("org.jooq.meta.extensions.ddl.DDLDatabase")
 
     // Kafka
     implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
@@ -64,8 +76,9 @@ dependencies {
     implementation("org.hibernate.validator:hibernate-validator:${hibernateValidatorVersion}")
 
     // Utilities
-    compileOnly("org.projectlombok:lombok:${lombokVersion}")
-    annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
+    // Lombok removed - not used and incompatible with Java 25
+    // compileOnly("org.projectlombok:lombok:${lombokVersion}")
+    // annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
     implementation("com.google.guava:guava:${guavaVersion}")
     implementation("commons-codec:commons-codec:${commonsCodecVersion}")
 
@@ -102,3 +115,43 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
 tasks.named<Jar>("jar") {
     enabled = false
 }
+
+// JOOQ Configuration - commented out until JOOQ code generation is needed
+// The project uses JPA for now. To generate JOOQ code:
+// 1. Start PostgreSQL database
+// 2. Run: ./gradlew generateJooq
+//
+// jooq {
+//     configurations {
+//         create("main") {
+//             generateSchemaSourceOnCompilation.set(false)
+//             jooqConfiguration {
+//                 logging = org.jooq.meta.jaxb.Logging.WARN
+//
+//                 generator {
+//                     database {
+//                         name = "org.jooq.meta.PostgreSQLDatabase"
+//                         url = "jdbc:postgresql://localhost:5432/config_db"
+//                         username = "config_user"
+//                         password = "config_password"
+//                         schema = "public"
+//                     }
+//
+//                     generate {
+//                         isPojos = true
+//                         isDaos = false
+//                         isRecords = true
+//                         isImmutablePojos = true
+//                         isFluentSetters = true
+//                         isJavaTimeTypes = true
+//                     }
+//
+//                     target {
+//                         packageName = "com.contentagg.config.db"
+//                         directory = "src/main/generated/jooq"
+//                     }
+//                 }
+//             }
+//         }
+//     }
+// }
