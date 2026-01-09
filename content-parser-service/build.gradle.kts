@@ -2,12 +2,12 @@ val javaVersion: String by project
 val postgresqlVersion: String by project
 val hikariVersion: String by project
 val liquibaseVersion: String by project
-val jooqVersion: String by project
+//val jooqVersion: String by project // Using JPA instead
 val springKafkaVersion: String by project
 val kafkaClientsVersion: String by project
-val protobufVersion: String by project
-val grpcVersion: String by project
-val lombokVersion: String by project
+//val protobufVersion: String by project // Using JSON instead
+//val grpcVersion: String by project // Using JSON instead
+//val lombokVersion: String by project // Incompatible with Java 25
 val guavaVersion: String by project
 val commonsCodecVersion: String by project
 val caffeineVersion: String by project
@@ -28,7 +28,6 @@ plugins {
     java
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
-    id("com.google.protobuf") version "0.9.4"
 }
 
 group = "com.contentagg"
@@ -57,17 +56,16 @@ dependencies {
     implementation("org.postgresql:postgresql:${postgresqlVersion}")
     implementation("com.zaxxer:HikariCP:${hikariVersion}")
     implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
-    implementation("org.jooq:jooq:${jooqVersion}")
+    // Using JPA instead of JOOQ for simplicity
+    // implementation("org.jooq:jooq:${jooqVersion}")
 
     // Kafka
     implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
     implementation("org.apache.kafka:kafka-clients:${kafkaClientsVersion}")
 
-    // Protobuf & gRPC
-    implementation("com.google.protobuf:protobuf-java:${protobufVersion}")
-    implementation("com.google.protobuf:protobuf-java-util:${protobufVersion}")
-    implementation("io.grpc:grpc-stub:${grpcVersion}")
-    implementation("io.grpc:grpc-protobuf:${grpcVersion}")
+    // JSON Serialization (replacing Protobuf)
+    implementation("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}")
 
     // HTTP Clients
     implementation("com.squareup.okhttp3:okhttp:${okhttpVersion}")
@@ -79,8 +77,7 @@ dependencies {
     implementation("com.rometools:rome:${romeVersion}")
 
     // Utilities
-    compileOnly("org.projectlombok:lombok:${lombokVersion}")
-    annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
+    // Lombok removed - incompatible with Java 25
     implementation("com.google.guava:guava:${guavaVersion}")
     implementation("commons-codec:commons-codec:${commonsCodecVersion}")
     implementation("com.github.ben-manes.caffeine:caffeine:${caffeineVersion}")
@@ -102,20 +99,6 @@ dependencies {
     testImplementation("org.testcontainers:postgresql:${testcontainersVersion}")
     testImplementation("org.testcontainers:kafka:${testcontainersVersion}")
     testImplementation("org.wiremock:wiremock:${wiremockVersion}")
-}
-
-sourceSets {
-    main {
-        java {
-            srcDirs("build/generated/source/proto/main/java")
-        }
-    }
-}
-
-protobuf {
-    protoc {
-        artifact = "com.google.protobuf:protoc:${protobufVersion}"
-    }
 }
 
 tasks.withType<JavaCompile> {
