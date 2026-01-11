@@ -1,6 +1,6 @@
 package com.contentagg.config.service;
 
-import com.contentagg.config.db.tables.records.SourceRecord;
+import com.contentagg.config.db.tables.records.SourcesRecord;
 import com.contentagg.config.dto.SourceRequest;
 import com.contentagg.config.dto.SourceResponse;
 import com.contentagg.config.dto.SourceUpdateEvent;
@@ -88,7 +88,7 @@ public class SourceService {
     @Transactional(readOnly = true)
     public SourceResponse getSourceById(UUID id) {
         log.debug("Fetching source by id: {}", id);
-        SourceRecord record = repository.findById(id)
+        SourcesRecord record = repository.findById(id)
                 .orElseThrow(() -> new SourceNotFoundException(id.toString()));
         return mapper.toResponse(record);
     }
@@ -112,8 +112,8 @@ public class SourceService {
         }
 
         // Create record
-        SourceRecord record = mapper.toRecord(request);
-        SourceRecord saved = repository.insert(record);
+        SourcesRecord record = mapper.toRecord(request);
+        SourcesRecord saved = repository.insert(record);
 
         // Publish event
         SourceUpdateEvent event = new SourceUpdateEvent(
@@ -142,7 +142,7 @@ public class SourceService {
         validateSourceRequest(request);
 
         // Get existing
-        SourceRecord existing = repository.findById(id)
+        SourcesRecord existing = repository.findById(id)
                 .orElseThrow(() -> new SourceNotFoundException(id.toString()));
 
         // Check for duplicate (excluding current)
@@ -157,7 +157,7 @@ public class SourceService {
 
         // Update fields
         mapper.updateRecord(existing, request);
-        SourceRecord updated = repository.update(existing);
+        SourcesRecord updated = repository.update(existing);
 
         // Publish event
         SourceUpdateEvent event = new SourceUpdateEvent(
@@ -182,7 +182,7 @@ public class SourceService {
     public void deleteSource(UUID id) {
         log.info("Deleting source: {}", id);
 
-        SourceRecord record = repository.findById(id)
+        SourcesRecord record = repository.findById(id)
                 .orElseThrow(() -> new SourceNotFoundException(id.toString()));
 
         repository.deleteById(record.getId());

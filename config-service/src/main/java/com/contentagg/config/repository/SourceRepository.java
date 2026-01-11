@@ -1,13 +1,13 @@
 package com.contentagg.config.repository;
 
 import com.contentagg.config.db.tables.Sources;
-import com.contentagg.config.db.tables.records.SourceRecord;
+import com.contentagg.config.db.tables.records.SourcesRecord;
 import com.contentagg.config.enums.SourceType;
 import org.jooq.DSLContext;
 import org.jooq.Result;
 import org.springframework.stereotype.Repository;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,7 +30,7 @@ public class SourceRepository {
     /**
      * Find all sources
      */
-    public List<SourceRecord> findAll() {
+    public List<SourcesRecord> findAll() {
         return dsl.selectFrom(SOURCES)
                 .fetch();
     }
@@ -38,7 +38,7 @@ public class SourceRepository {
     /**
      * Find all active sources (isActive = true)
      */
-    public List<SourceRecord> findActive() {
+    public List<SourcesRecord> findActive() {
         return dsl.selectFrom(SOURCES)
                 .where(SOURCES.IS_ACTIVE.isTrue())
                 .fetch();
@@ -47,7 +47,7 @@ public class SourceRepository {
     /**
      * Find all sources of a specific type
      */
-    public List<SourceRecord> findByType(SourceType type) {
+    public List<SourcesRecord> findByType(SourceType type) {
         return dsl.selectFrom(SOURCES)
                 .where(SOURCES.SOURCE_TYPE.eq(type.name()))
                 .fetch();
@@ -56,7 +56,7 @@ public class SourceRepository {
     /**
      * Find active sources of a specific type
      */
-    public List<SourceRecord> findActiveByType(SourceType type) {
+    public List<SourcesRecord> findActiveByType(SourceType type) {
         return dsl.selectFrom(SOURCES)
                 .where(SOURCES.SOURCE_TYPE.eq(type.name()))
                 .and(SOURCES.IS_ACTIVE.isTrue())
@@ -66,7 +66,7 @@ public class SourceRepository {
     /**
      * Find source by ID
      */
-    public Optional<SourceRecord> findById(UUID id) {
+    public Optional<SourcesRecord> findById(UUID id) {
         return dsl.selectFrom(SOURCES)
                 .where(SOURCES.ID.eq(id))
                 .fetchOptional();
@@ -75,7 +75,7 @@ public class SourceRepository {
     /**
      * Find source by type and name
      */
-    public Optional<SourceRecord> findByTypeAndName(SourceType type, String name) {
+    public Optional<SourcesRecord> findByTypeAndName(SourceType type, String name) {
         return dsl.selectFrom(SOURCES)
                 .where(SOURCES.SOURCE_TYPE.eq(type.name()))
                 .and(SOURCES.NAME.eq(name))
@@ -96,7 +96,7 @@ public class SourceRepository {
     /**
      * Find sources that need to be updated based on their update frequency
      */
-    public List<SourceRecord> findSourcesNeedingUpdate() {
+    public List<SourcesRecord> findSourcesNeedingUpdate() {
         return dsl.selectFrom(SOURCES)
                 .where(SOURCES.IS_ACTIVE.isTrue())
                 .and(SOURCES.UPDATED_AT.lessThan(
@@ -109,22 +109,24 @@ public class SourceRepository {
     /**
      * Insert new source
      */
-    public SourceRecord insert(SourceRecord record) {
-        record.setCreatedAt(Instant.now());
-        record.setUpdatedAt(Instant.now());
+    public SourcesRecord insert(SourcesRecord record) {
+        record.setCreatedAt(LocalDateTime.now());
+        record.setUpdatedAt(LocalDateTime.now());
         dsl.attach(record);
         record.store();
-        return record.refresh();
+        record.refresh();
+        return record;
     }
 
     /**
      * Update existing source
      */
-    public SourceRecord update(SourceRecord record) {
-        record.setUpdatedAt(Instant.now());
+    public SourcesRecord update(SourcesRecord record) {
+        record.setUpdatedAt(LocalDateTime.now());
         dsl.attach(record);
         record.update();
-        return record.refresh();
+        record.refresh();
+        return record;
     }
 
     /**
@@ -137,20 +139,21 @@ public class SourceRepository {
     }
 
     /**
-     * Batch insert sources
+     * Batch insert sources using true jOOQ batch.
+     *
+     * Использует настоящий batch insert для максимальной производительности.
+     * Вместо N отдельных INSERT запросов выполняет один многозначный INSERT.
      */
-    public void insertBatch(List<SourceRecord> records) {
-        Instant now = Instant.now();
+    public void insertBatch(List<SourcesRecord> records) {
+        LocalDateTime now = LocalDateTime.now();
         records.forEach(r -> {
             r.setCreatedAt(now);
             r.setUpdatedAt(now);
         });
 
+        // Настоящий batch insert для максимальной производительности
         dsl.transaction(config -> {
-            for (SourceRecord record : records) {
-                dsl.attach(record);
-                record.store();
-            }
+            dsl.batchInsert(records).execute();
         });
     }
 

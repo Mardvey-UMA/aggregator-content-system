@@ -1,6 +1,7 @@
 package com.contentagg.aggregator.service;
 
-import com.contentagg.aggregator.domain.ParserMetrics;
+import com.contentagg.aggregator.db.tables.ParserMetrics;
+import com.contentagg.aggregator.db.tables.records.ParserMetricsRecord;
 import com.contentagg.aggregator.dto.ParserMetricsEvent;
 import com.contentagg.aggregator.enums.SourceType;
 import com.contentagg.aggregator.repository.ParserMetricsRepository;
@@ -8,6 +9,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import org.jooq.DSLContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -18,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.annotation.PostConstruct;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -36,6 +40,7 @@ public class MetricsService {
     private final KafkaTemplate<String, ParserMetricsEvent> kafkaTemplate;
     private final String metricsParserTopic;
     private final MeterRegistry meterRegistry;
+    private final DSLContext dsl;
 
     // In-memory counters for real-time tracking
     private final Map<String, AtomicLong> postsCountBySource = new ConcurrentHashMap<>();
@@ -54,11 +59,13 @@ public class MetricsService {
             ParserMetricsRepository metricsRepository,
             KafkaTemplate<String, ParserMetricsEvent> kafkaTemplate,
             String metricsParserTopic,
-            MeterRegistry meterRegistry) {
+            MeterRegistry meterRegistry,
+            DSLContext dsl) {
         this.metricsRepository = metricsRepository;
         this.kafkaTemplate = kafkaTemplate;
         this.metricsParserTopic = metricsParserTopic;
         this.meterRegistry = meterRegistry;
+        this.dsl = dsl;
     }
 
     @PostConstruct
@@ -148,21 +155,22 @@ public class MetricsService {
     private void updateDailyMetrics(String sourceId, SourceType sourceType, Long processingTimeMs, boolean isSuccess) {
         LocalDate today = LocalDate.now();
 
-        ParserMetrics metrics = metricsRepository
+        ParserMetricsRecord metrics = metricsRepository
                 .findBySourceIdAndDate(sourceId, today)
-                .orElse(new ParserMetrics());
-
-        if (metrics.getId() == null) {
-            metrics.setSourceId(sourceId);
-            metrics.setSourceType(sourceType);
-            metrics.setDate(today);
-            metrics.setPostsCount(0);
-            metrics.setErrorsCount(0);
-        }
+                .orElseGet(() -> {
+                    ParserMetricsRecord newRecord = dsl.newRecord(ParserMetrics.PARSER_METRICS);
+                    newRecord.setSourceId(sourceId);
+                    newRecord.setSourceType(sourceType.name());
+                    newRecord.setDate(today);
+                    newRecord.setPostsCount(0);
+                    newRecord.setErrorsCount(0);
+                    newRecord.setCreatedAt(java.time.LocalDateTime.now());
+                    return newRecord;
+                });
 
         if (isSuccess) {
             metrics.setPostsCount(metrics.getPostsCount() + 1);
-            metrics.setLastProcessedAt(Instant.now());
+            metrics.setLastProcessedAt(LocalDateTime.now());
 
             if (processingTimeMs != null) {
                 // Update average processing time
@@ -183,16 +191,21 @@ public class MetricsService {
     private void publishMetricsEvent(String sourceId, SourceType sourceType) {
         try {
             LocalDate today = LocalDate.now();
-            ParserMetrics metrics = metricsRepository.findBySourceIdAndDate(sourceId, today).orElse(null);
+            ParserMetricsRecord metrics = metricsRepository.findBySourceIdAndDate(sourceId, today).orElse(null);
 
             if (metrics != null) {
+                Instant lastProcessedAt = null;
+                if (metrics.getLastProcessedAt() != null) {
+                    lastProcessedAt = metrics.getLastProcessedAt().atZone(ZoneId.systemDefault()).toInstant();
+                }
+
                 ParserMetricsEvent event = new ParserMetricsEvent(
                         metrics.getSourceId(),
-                        metrics.getSourceType(),
+                        SourceType.valueOf(metrics.getSourceType()),
                         metrics.getPostsCount(),
                         metrics.getErrorsCount(),
                         metrics.getAvgProcessingTimeMs(),
-                        metrics.getLastProcessedAt(),
+                        lastProcessedAt,
                         metrics.getDate().toString(),
                         Instant.now()
                 );

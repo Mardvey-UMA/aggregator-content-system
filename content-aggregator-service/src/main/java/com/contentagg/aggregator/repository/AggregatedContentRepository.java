@@ -12,6 +12,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,8 +88,14 @@ public class AggregatedContentRepository {
      */
     public Page<AggregatedContentRecord> findByPublishedAtBetween(
             Instant startDate, Instant endDate, Pageable pageable) {
+        LocalDateTime start = startDate != null
+            ? LocalDateTime.ofInstant(startDate, ZoneId.systemDefault())
+            : null;
+        LocalDateTime end = endDate != null
+            ? LocalDateTime.ofInstant(endDate, ZoneId.systemDefault())
+            : null;
         List<AggregatedContentRecord> records = dsl.selectFrom(AGGREGATED_CONTENT)
-                .where(AGGREGATED_CONTENT.PUBLISHED_AT.between(startDate, endDate))
+                .where(AGGREGATED_CONTENT.PUBLISHED_AT.between(start, end))
                 .orderBy(AGGREGATED_CONTENT.PUBLISHED_AT.desc())
                 .limit(pageable.getPageSize())
                 .offset(pageable.getOffset())
@@ -95,7 +103,7 @@ public class AggregatedContentRepository {
 
         long total = dsl.fetchCount(
             dsl.selectFrom(AGGREGATED_CONTENT)
-               .where(AGGREGATED_CONTENT.PUBLISHED_AT.between(startDate, endDate))
+               .where(AGGREGATED_CONTENT.PUBLISHED_AT.between(start, end))
         );
 
         return new PageImpl<>(records, pageable, total);
@@ -157,9 +165,12 @@ public class AggregatedContentRepository {
      * Count content created after timestamp.
      */
     public long countByCreatedAtAfter(Instant timestamp) {
+        LocalDateTime localDateTime = timestamp != null
+            ? LocalDateTime.ofInstant(timestamp, ZoneId.systemDefault())
+            : null;
         return dsl.fetchCount(
             dsl.selectFrom(AGGREGATED_CONTENT)
-               .where(AGGREGATED_CONTENT.CREATED_AT.greaterThan(timestamp))
+               .where(AGGREGATED_CONTENT.CREATED_AT.greaterThan(localDateTime))
         );
     }
 
@@ -173,28 +184,64 @@ public class AggregatedContentRepository {
     }
 
     /**
+     * Find by ID.
+     */
+    public Optional<AggregatedContentRecord> findById(UUID id) {
+        return dsl.selectFrom(AGGREGATED_CONTENT)
+                .where(AGGREGATED_CONTENT.ID.eq(id))
+                .fetchOptional();
+    }
+
+    /**
+     * Find all with pagination.
+     */
+    public Page<AggregatedContentRecord> findAll(Pageable pageable) {
+        List<AggregatedContentRecord> records = dsl.selectFrom(AGGREGATED_CONTENT)
+                .orderBy(AGGREGATED_CONTENT.PUBLISHED_AT.desc())
+                .limit(pageable.getPageSize())
+                .offset(pageable.getOffset())
+                .fetch();
+
+        long total = dsl.fetchCount(AGGREGATED_CONTENT);
+
+        return new PageImpl<>(records, pageable, total);
+    }
+
+    /**
+     * Count all content.
+     */
+    public long count() {
+        return dsl.fetchCount(AGGREGATED_CONTENT);
+    }
+
+    /**
      * Save content (insert or update)
      */
     public AggregatedContentRecord save(AggregatedContentRecord record) {
         if (record.getId() == null) {
-            record.setCreatedAt(Instant.now());
-            record.setUpdatedAt(Instant.now());
+            record.setCreatedAt(LocalDateTime.now());
+            record.setUpdatedAt(LocalDateTime.now());
             dsl.attach(record);
             record.store();
-            return record.refresh();
+            record.refresh();
+            return record;
         } else {
-            record.setUpdatedAt(Instant.now());
+            record.setUpdatedAt(LocalDateTime.now());
             dsl.attach(record);
             record.update();
-            return record.refresh();
+            record.refresh();
+            return record;
         }
     }
 
     /**
-     * Batch insert content
+     * Batch insert content using true jOOQ batch.
+     *
+     * Использует настоящий batch insert для максимальной производительности.
+     * Вместо N отдельных INSERT запросов выполняет один многозначный INSERT.
      */
     public void insertBatch(List<AggregatedContentRecord> records) {
-        Instant now = Instant.now();
+        LocalDateTime now = LocalDateTime.now();
         records.forEach(r -> {
             if (r.getCreatedAt() == null) {
                 r.setCreatedAt(now);
@@ -202,11 +249,9 @@ public class AggregatedContentRepository {
             r.setUpdatedAt(now);
         });
 
+        // Настоящий batch insert для максимальной производительности
         dsl.transaction(config -> {
-            for (AggregatedContentRecord record : records) {
-                dsl.attach(record);
-                record.store();
-            }
+            dsl.batchInsert(records).execute();
         });
     }
 }

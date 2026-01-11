@@ -24,6 +24,7 @@ plugins {
     java
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
+    id("nu.studer.jooq") version "9.0"
 }
 
 group = "com.contentagg"
@@ -114,38 +115,71 @@ tasks.named<Jar>("jar") {
     enabled = false
 }
 
-// Apply Liquibase migrations task
-tasks.register("update") {
-    group = "liquibase"
-    description = "Apply Liquibase migrations"
+// jOOQ Codegen Configuration
+jooq {
+    version.set("3.19.26")
 
-    dependsOn("classes")
+    configurations {
+        create("main") {
+            generateSchemaSourceOnCompilation.set(false)
 
-    doLast {
-        javaexec {
-            classpath = sourceSets["main"].runtimeClasspath
-            mainClass.set("liquibase.integration.commandline.Main")
-            args = listOf(
-                "--url=jdbc:postgresql://localhost:5432/config_service_db",
-                "--username=postgres",
-                "--password=postgres",
-                "update"
-            )
+            jooqConfiguration.apply {
+                logging = org.jooq.meta.jaxb.Logging.WARN
+
+                jdbc.apply {
+                    url = "jdbc:postgresql://localhost:5432/config_service_db"
+                    user = "postgres"
+                    password = "postgres"
+                }
+
+                generator.apply {
+                    database.apply {
+                        name = "org.jooq.meta.postgres.PostgresDatabase"
+                        inputSchema = "public"
+                        includes = ".*"
+                    }
+
+                    generate.apply {
+                        isJavaTimeTypes = true
+                        isPojos = true
+                        isDaos = false
+                        isFluentSetters = true
+                    }
+
+                    target.apply {
+                        packageName = "com.contentagg.config.db"
+                        directory = "src/main/generated/jooq"
+                    }
+                }
+            }
         }
     }
 }
 
-// Generate jOOQ classes task
-tasks.register("generateJooq") {
-    group = "jooq"
-    description = "Generate jOOQ classes from database schema"
+dependencies {
+    jooqGenerator("org.postgresql:postgresql:${postgresqlVersion}")
+}
 
-    dependsOn("update")  // First apply migrations
+// Apply Liquibase migrations task
+tasks.register<JavaExec>("update") {
+    group = "database"
+    description = "Apply Liquibase migrations"
 
-    doLast {
-        javaexec {
-            classpath = sourceSets["main"].runtimeClasspath
-            mainClass.set("org.jooq.codegen.GenerationTool")
-        }
-    }
+    mainClass.set("liquibase.integration.commandline.Main")
+    classpath = sourceSets["main"].runtimeClasspath
+    args = listOf(
+        "--url=jdbc:postgresql://localhost:5432/config_service_db",
+        "--username=postgres",
+        "--password=postgres",
+        "update"
+    )
+}
+
+// Task for migrations + jOOQ generation
+tasks.register("dbSetup") {
+    group = "database"
+    description = "Apply Liquibase migrations and generate jOOQ classes"
+
+    dependsOn("update")           // 1. Apply migrations
+    finalizedBy("generateJooq")   // 2. Generate jOOQ classes
 }

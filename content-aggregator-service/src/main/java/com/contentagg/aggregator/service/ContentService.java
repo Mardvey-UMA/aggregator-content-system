@@ -1,11 +1,14 @@
 package com.contentagg.aggregator.service;
 
-import com.contentagg.aggregator.domain.AggregatedContent;
+import com.contentagg.aggregator.db.tables.records.AggregatedContentRecord;
 import com.contentagg.aggregator.dto.ContentResponse;
 import com.contentagg.aggregator.dto.ContentSearchRequest;
 import com.contentagg.aggregator.dto.PageResponse;
 import com.contentagg.aggregator.enums.SourceType;
 import com.contentagg.aggregator.repository.AggregatedContentRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.jooq.JSONB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.Cacheable;
@@ -15,6 +18,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -27,9 +34,11 @@ public class ContentService {
     private static final Logger log = LoggerFactory.getLogger(ContentService.class);
 
     private final AggregatedContentRepository contentRepository;
+    private final ObjectMapper objectMapper;
 
-    public ContentService(AggregatedContentRepository contentRepository) {
+    public ContentService(AggregatedContentRepository contentRepository, ObjectMapper objectMapper) {
         this.contentRepository = contentRepository;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -47,7 +56,7 @@ public class ContentService {
         Pageable pageable = PageRequest.of(request.page(), request.size(), sort);
 
         // Query based on filters
-        Page<AggregatedContent> contentPage;
+        Page<AggregatedContentRecord> contentPage;
 
         if (request.sourceType() != null && request.sourceId() != null) {
             // Filter by source type and source ID
@@ -99,7 +108,7 @@ public class ContentService {
     @Cacheable(value = "content", key = "#id")
     public ContentResponse getContentById(UUID id) {
         log.debug("Fetching content by id: {}", id);
-        AggregatedContent content = contentRepository.findById(id)
+        AggregatedContentRecord content = contentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Content not found: " + id));
         return toResponse(content);
     }
@@ -116,7 +125,7 @@ public class ContentService {
                 Sort.by(Sort.Direction.DESC, "publishedAt")
         );
 
-        Page<AggregatedContent> contentPage = contentRepository.findByOrderByPublishedAtDesc(pageable);
+        Page<AggregatedContentRecord> contentPage = contentRepository.findByOrderByPublishedAtDesc(pageable);
 
         var content = contentPage.getContent().stream()
                 .map(this::toResponse)
@@ -142,7 +151,7 @@ public class ContentService {
                 Sort.by(Sort.Direction.DESC, "publishedAt")
         );
 
-        Page<AggregatedContent> contentPage = contentRepository.findBySourceType(sourceType, pageable);
+        Page<AggregatedContentRecord> contentPage = contentRepository.findBySourceType(sourceType, pageable);
 
         var content = contentPage.getContent().stream()
                 .map(this::toResponse)
@@ -171,23 +180,49 @@ public class ContentService {
     }
 
     /**
-     * Map entity to response DTO.
+     * Map record to response DTO.
      */
-    private ContentResponse toResponse(AggregatedContent content) {
+    private ContentResponse toResponse(AggregatedContentRecord record) {
         return new ContentResponse(
-                content.getId().toString(),
-                content.getContentHash(),
-                content.getTitle(),
-                content.getDescription(),
-                content.getSourceId(),
-                content.getSourceType(),
-                content.getUrl(),
-                content.getPublishedAt(),
-                content.getAuthor(),
-                content.getMedia(),
-                content.getMetadata(),
-                content.getCreatedAt(),
-                content.getUpdatedAt()
+                record.getId().toString(),
+                record.getContentHash(),
+                record.getTitle(),
+                record.getDescription(),
+                record.getSourceId(),
+                SourceType.valueOf(record.getSourceType()),
+                record.getUrl(),
+                toInstant(record.getPublishedAt()),
+                record.getAuthor(),
+                parseJsonbToMap(record.getMedia()),
+                parseJsonbToMap(record.getMetadata()),
+                toInstant(record.getCreatedAt()),
+                toInstant(record.getUpdatedAt())
         );
+    }
+
+    /**
+     * Convert LocalDateTime to Instant.
+     */
+    private Instant toInstant(LocalDateTime localDateTime) {
+        if (localDateTime == null) {
+            return null;
+        }
+        return localDateTime.atZone(ZoneId.systemDefault()).toInstant();
+    }
+
+    /**
+     * Parse JSONB to Map.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> parseJsonbToMap(JSONB jsonb) {
+        if (jsonb == null || jsonb.data() == null || jsonb.data().isBlank()) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(jsonb.data(), new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to parse JSONB to Map: {}", e.getMessage());
+            return Map.of();
+        }
     }
 }

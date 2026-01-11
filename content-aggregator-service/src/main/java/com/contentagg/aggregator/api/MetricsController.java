@@ -1,6 +1,6 @@
 package com.contentagg.aggregator.api;
 
-import com.contentagg.aggregator.domain.ParserMetrics;
+import com.contentagg.aggregator.db.tables.records.ParserMetricsRecord;
 import com.contentagg.aggregator.enums.SourceType;
 import com.contentagg.aggregator.repository.ParserMetricsRepository;
 import com.contentagg.aggregator.service.ContentService;
@@ -88,16 +88,16 @@ public class MetricsController {
 
         if (sourceId != null) {
             // Get metrics for specific source
-            List<ParserMetrics> metrics = metricsRepository.findBySourceIdOrderByDateDesc(sourceId);
+            List<ParserMetricsRecord> metrics = metricsRepository.findBySourceIdOrderByDateDesc(sourceId);
             result.put("sourceId", sourceId);
             result.put("metrics", metrics);
 
             // Calculate totals
-            long totalPosts = metrics.stream().mapToLong(ParserMetrics::getPostsCount).sum();
-            long totalErrors = metrics.stream().mapToLong(ParserMetrics::getErrorsCount).sum();
+            long totalPosts = metrics.stream().mapToLong(ParserMetricsRecord::getPostsCount).sum();
+            long totalErrors = metrics.stream().mapToLong(ParserMetricsRecord::getErrorsCount).sum();
             double avgTime = metrics.stream()
                     .filter(m -> m.getAvgProcessingTimeMs() != null)
-                    .mapToInt(ParserMetrics::getAvgProcessingTimeMs)
+                    .mapToInt(ParserMetricsRecord::getAvgProcessingTimeMs)
                     .average()
                     .orElse(0.0);
 
@@ -107,7 +107,7 @@ public class MetricsController {
 
         } else if (sourceType != null) {
             // Get metrics for source type
-            List<ParserMetrics> metrics = metricsRepository.findBySourceTypeOrderByDateDesc(sourceType);
+            List<ParserMetricsRecord> metrics = metricsRepository.findBySourceTypeOrderByDateDesc(sourceType);
             result.put("sourceType", sourceType);
             result.put("metrics", metrics);
 
@@ -131,7 +131,7 @@ public class MetricsController {
      */
     @GetMapping("/parsers")
     @Operation(summary = "Get parser metrics", description = "Get parser performance metrics")
-    public ResponseEntity<Map<String, Object>> getParserMetrics(
+    public ResponseEntity<Map<String, Object>> getParserMetricsRecord(
             @Parameter(description = "Source ID")
             @RequestParam(required = false) String sourceId,
 
@@ -144,12 +144,12 @@ public class MetricsController {
 
         Map<String, Object> result = new HashMap<>();
 
-        List<ParserMetrics> metrics;
+        List<ParserMetricsRecord> metrics;
 
         if (sourceId != null) {
             if (date != null) {
                 // Specific source and date
-                ParserMetrics metric = metricsRepository.findBySourceIdAndDate(sourceId, date).orElse(null);
+                ParserMetricsRecord metric = metricsRepository.findBySourceIdAndDate(sourceId, date).orElse(null);
                 result.put("metrics", metric != null ? List.of(metric) : List.of());
             } else {
                 // All dates for source

@@ -1,7 +1,7 @@
 package com.contentagg.parser.configuration;
 
 import io.micrometer.core.instrument.MeterRegistry;
-import org.springframework.boot.actuator.autoconfigure.metrics.MeterRegistryCustomizer;
+import io.micrometer.core.instrument.config.MeterRegistryConfig;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,10 +12,16 @@ import org.springframework.context.annotation.Configuration;
 public class MetricsConfig {
 
     @Bean
-    public MeterRegistryCustomizer<MeterRegistry> metricsCommonTags() {
-        return registry -> registry.config().commonTags(
-            "service", "content-parser-service",
-            "application", "content-aggregation-system"
-        );
+    public MeterRegistryConfigurer metricsCommonTags() {
+        return new MeterRegistryConfigurer();
+    }
+
+    public static class MeterRegistryConfigurer {
+        public void configure(MeterRegistry registry) {
+            registry.config().commonTags(
+                "service", "content-parser-service",
+                "application", "content-aggregation-system"
+            );
+        }
     }
 }

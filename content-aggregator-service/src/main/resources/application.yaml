@@ -92,3 +92,10 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:true}
     path: /swagger-ui.html
   show-actuator: true
+
+# jOOQ Configuration
+jooq:
+  sql-dialect: POSTGRES
+  settings:
+    fetch-size: ${JOOQ_FETCH_SIZE:1000}
+    batch-size: ${JOOQ_BATCH_SIZE:100}

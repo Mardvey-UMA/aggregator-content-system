@@ -1,6 +1,7 @@
 package com.contentagg.parser.service;
 
-import com.contentagg.parser.db.tables.records.ParserTaskRecord;
+import com.contentagg.parser.db.tables.ParserTasks;
+import com.contentagg.parser.db.tables.records.ParserTasksRecord;
 import com.contentagg.parser.dto.ContentParsedEvent;
 import com.contentagg.parser.dto.SourceConfigResponse;
 import com.contentagg.parser.enums.SourceType;
@@ -10,6 +11,7 @@ import com.contentagg.parser.repository.ParserTaskRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import org.jooq.DSLContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,6 +41,7 @@ public class ParserOrchestrationService {
     private final String contentParsedTopic;
     private final ParserTaskRepository taskRepository;
     private final MeterRegistry meterRegistry;
+    private final DSLContext dsl;
 
     // Metrics
     private Counter contentParsedCounter;
@@ -50,13 +54,15 @@ public class ParserOrchestrationService {
             KafkaTemplate<String, ContentParsedEvent> kafkaTemplate,
             String contentParsedTopic,
             ParserTaskRepository taskRepository,
-            MeterRegistry meterRegistry) {
+            MeterRegistry meterRegistry,
+            DSLContext dsl) {
         this.configServiceClient = configServiceClient;
         this.parsers = parsers;
         this.kafkaTemplate = kafkaTemplate;
         this.contentParsedTopic = contentParsedTopic;
         this.taskRepository = taskRepository;
         this.meterRegistry = meterRegistry;
+        this.dsl = dsl;
 
         initializeMetrics();
     }
@@ -122,13 +128,13 @@ public class ParserOrchestrationService {
         Timer.Sample timer = Timer.start();
 
         // Create parser task record
-        ParserTaskRecord task = new ParserTaskRecord();
+        ParserTasksRecord task = dsl.newRecord(ParserTasks.PARSER_TASKS);
         task.setSourceId(UUID.fromString(sourceConfig.id()));
         task.setSourceType(sourceConfig.sourceType().name());
         task.setTaskType("PARSE");
         task.setStatus("RUNNING");
-        task.setScheduledAt(Instant.now());
-        task.setStartedAt(Instant.now());
+        task.setScheduledAt(LocalDateTime.now());
+        task.setStartedAt(LocalDateTime.now());
         task.setRetryCount(0);
 
         try {
@@ -151,7 +157,7 @@ public class ParserOrchestrationService {
             if (events.isEmpty()) {
                 log.debug("No content parsed from source: {}", sourceConfig.name());
                 task.setStatus("COMPLETED");
-                task.setCompletedAt(Instant.now());
+                task.setCompletedAt(LocalDateTime.now());
                 taskRepository.save(task);
                 return;
             }
@@ -173,7 +179,7 @@ public class ParserOrchestrationService {
                     publishedCount, sourceConfig.name());
 
             task.setStatus("COMPLETED");
-            task.setCompletedAt(Instant.now());
+            task.setCompletedAt(LocalDateTime.now());
 
         } catch (Exception e) {
             log.error("Failed to parse source {}: {}", sourceConfig.name(), e.getMessage(), e);

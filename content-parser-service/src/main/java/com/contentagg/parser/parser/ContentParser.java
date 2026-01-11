@@ -3,6 +3,8 @@ package com.contentagg.parser.parser;
 import com.contentagg.parser.dto.ContentParsedEvent;
 import com.contentagg.parser.dto.SourceConfigResponse;
 
+import java.util.List;
+
 /**
  * Interface for content parsers.
  * Implementations parse content from different sources.

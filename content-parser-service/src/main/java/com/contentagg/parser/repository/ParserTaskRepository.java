@@ -1,12 +1,14 @@
 package com.contentagg.parser.repository;
 
 import com.contentagg.parser.db.tables.ParserTasks;
-import com.contentagg.parser.db.tables.records.ParserTaskRecord;
+import com.contentagg.parser.db.tables.records.ParserTasksRecord;
 import com.contentagg.parser.enums.SourceType;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,10 +29,13 @@ public class ParserTaskRepository {
     /**
      * Find pending tasks scheduled before now.
      */
-    public List<ParserTaskRecord> findPendingScheduledBefore(Instant scheduledAt) {
+    public List<ParserTasksRecord> findPendingScheduledBefore(Instant scheduledAt) {
+        LocalDateTime scheduledDateTime = scheduledAt != null
+            ? LocalDateTime.ofInstant(scheduledAt, ZoneId.systemDefault())
+            : null;
         return dsl.selectFrom(PARSER_TASKS)
                 .where(PARSER_TASKS.STATUS.eq("PENDING"))
-                .and(PARSER_TASKS.SCHEDULED_AT.lessOrEqual(scheduledAt))
+                .and(PARSER_TASKS.SCHEDULED_AT.lessOrEqual(scheduledDateTime))
                 .orderBy(PARSER_TASKS.SCHEDULED_AT.asc())
                 .fetch();
     }
@@ -38,7 +43,7 @@ public class ParserTaskRepository {
     /**
      * Find tasks by source ID.
      */
-    public List<ParserTaskRecord> findBySourceId(UUID sourceId) {
+    public List<ParserTasksRecord> findBySourceId(UUID sourceId) {
         return dsl.selectFrom(PARSER_TASKS)
                 .where(PARSER_TASKS.SOURCE_ID.eq(sourceId))
                 .orderBy(PARSER_TASKS.SCHEDULED_AT.desc())
@@ -48,7 +53,7 @@ public class ParserTaskRepository {
     /**
      * Find tasks by source type.
      */
-    public List<ParserTaskRecord> findBySourceType(SourceType sourceType) {
+    public List<ParserTasksRecord> findBySourceType(SourceType sourceType) {
         return dsl.selectFrom(PARSER_TASKS)
                 .where(PARSER_TASKS.SOURCE_TYPE.eq(sourceType.name()))
                 .orderBy(PARSER_TASKS.SCHEDULED_AT.desc())
@@ -69,25 +74,27 @@ public class ParserTaskRepository {
     /**
      * Save (insert or update) task
      */
-    public ParserTaskRecord save(ParserTaskRecord record) {
+    public ParserTasksRecord save(ParserTasksRecord record) {
         if (record.getId() == null) {
-            record.setCreatedAt(Instant.now());
-            record.setUpdatedAt(Instant.now());
+            record.setCreatedAt(LocalDateTime.now());
+            record.setUpdatedAt(LocalDateTime.now());
             dsl.attach(record);
             record.store();
-            return record.refresh();
+            record.refresh();
+            return record;
         } else {
-            record.setUpdatedAt(Instant.now());
+            record.setUpdatedAt(LocalDateTime.now());
             dsl.attach(record);
             record.update();
-            return record.refresh();
+            record.refresh();
+            return record;
         }
     }
 
     /**
      * Find task by ID
      */
-    public ParserTaskRecord findById(UUID id) {
+    public ParserTasksRecord findById(UUID id) {
         return dsl.selectFrom(PARSER_TASKS)
                 .where(PARSER_TASKS.ID.eq(id))
                 .fetchOne();
@@ -101,10 +108,13 @@ public class ParserTaskRepository {
     }
 
     /**
-     * Batch insert tasks
+     * Batch insert tasks using true jOOQ batch.
+     *
+     * Использует настоящий batch insert для максимальной производительности.
+     * Вместо N отдельных INSERT запросов выполняет один многозначный INSERT.
      */
-    public void insertBatch(List<ParserTaskRecord> records) {
-        Instant now = Instant.now();
+    public void insertBatch(List<ParserTasksRecord> records) {
+        LocalDateTime now = LocalDateTime.now();
         records.forEach(r -> {
             if (r.getCreatedAt() == null) {
                 r.setCreatedAt(now);
@@ -112,11 +122,9 @@ public class ParserTaskRepository {
             r.setUpdatedAt(now);
         });
 
+        // Настоящий batch insert для максимальной производительности
         dsl.transaction(config -> {
-            for (ParserTaskRecord record : records) {
-                dsl.attach(record);
-                record.store();
-            }
+            dsl.batchInsert(records).execute();
         });
     }
 }

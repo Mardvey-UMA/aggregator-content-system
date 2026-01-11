@@ -1,11 +1,14 @@
 package com.contentagg.aggregator.service;
 
+import com.contentagg.aggregator.db.tables.AggregatedContent;
 import com.contentagg.aggregator.db.tables.records.AggregatedContentRecord;
 import com.contentagg.aggregator.dto.ContentParsedEvent;
 import com.contentagg.aggregator.enums.SourceType;
 import com.contentagg.aggregator.repository.AggregatedContentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Timer;
+import org.jooq.DSLContext;
+import org.jooq.JSONB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -16,6 +19,10 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 /**
  * Service for processing parsed content from Kafka.
@@ -29,14 +36,17 @@ public class ContentProcessingService {
     private final AggregatedContentRepository contentRepository;
     private final MetricsService metricsService;
     private final ObjectMapper objectMapper;
+    private final DSLContext dsl;
 
     public ContentProcessingService(
             AggregatedContentRepository contentRepository,
             MetricsService metricsService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            DSLContext dsl) {
         this.contentRepository = contentRepository;
         this.metricsService = metricsService;
         this.objectMapper = objectMapper;
+        this.dsl = dsl;
     }
 
     /**
@@ -115,28 +125,38 @@ public class ContentProcessingService {
      * Map ContentParsedEvent to AggregatedContentRecord (jOOQ).
      */
     private AggregatedContentRecord mapToRecord(ContentParsedEvent event) {
-        AggregatedContentRecord record = new AggregatedContentRecord();
+        AggregatedContentRecord record = dsl.newRecord(AggregatedContent.AGGREGATED_CONTENT);
         record.setContentHash(event.contentHash());
         record.setTitle(event.title());
         record.setDescription(event.description());
         record.setSourceId(event.sourceId());
         record.setSourceType(event.sourceType().name());
         record.setUrl(event.url());
-        record.setPublishedAt(event.publishedAt());
+        record.setPublishedAt(toLocalDateTime(event.publishedAt()));
         record.setAuthor(event.author());
 
-        // Convert media and metadata to JSON
+        // Convert media and metadata to JSONB
         try {
             if (event.media() != null && !event.media().isEmpty()) {
-                record.setMedia(objectMapper.writeValueAsString(event.media()));
+                record.setMedia(JSONB.valueOf(objectMapper.writeValueAsString(event.media())));
             }
             if (event.metadata() != null && !event.metadata().isEmpty()) {
-                record.setMetadata(objectMapper.writeValueAsString(event.metadata()));
+                record.setMetadata(JSONB.valueOf(objectMapper.writeValueAsString(event.metadata())));
             }
         } catch (Exception e) {
             log.error("Failed to serialize media/metadata to JSON: {}", e.getMessage());
         }
 
         return record;
+    }
+
+    /**
+     * Convert Instant to LocalDateTime.
+     */
+    private LocalDateTime toLocalDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
     }
 }

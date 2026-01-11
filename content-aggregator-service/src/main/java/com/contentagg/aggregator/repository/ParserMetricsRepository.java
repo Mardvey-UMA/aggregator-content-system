@@ -3,6 +3,7 @@ package com.contentagg.aggregator.repository;
 import com.contentagg.aggregator.db.tables.ParserMetrics;
 import com.contentagg.aggregator.db.tables.records.ParserMetricsRecord;
 import com.contentagg.aggregator.enums.SourceType;
+import org.jooq.impl.DSL;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
 
@@ -84,7 +85,7 @@ public class ParserMetricsRepository {
      */
     public Long getTotalPostsBySourceType(SourceType sourceType) {
         var result = dsl.select(
-            dsl.sum(PARSER_METRICS.POSTS_COUNT)
+            DSL.sum(PARSER_METRICS.POSTS_COUNT)
         ).from(PARSER_METRICS)
          .where(PARSER_METRICS.SOURCE_TYPE.eq(sourceType.name()))
          .fetchOne();
@@ -97,7 +98,7 @@ public class ParserMetricsRepository {
      */
     public Long getTotalErrorsBySourceType(SourceType sourceType) {
         var result = dsl.select(
-            dsl.sum(PARSER_METRICS.ERRORS_COUNT)
+            DSL.sum(PARSER_METRICS.ERRORS_COUNT)
         ).from(PARSER_METRICS)
          .where(PARSER_METRICS.SOURCE_TYPE.eq(sourceType.name()))
          .fetchOne();
@@ -113,11 +114,13 @@ public class ParserMetricsRepository {
             record.setCreatedAt(LocalDateTime.now());
             dsl.attach(record);
             record.store();
-            return record.refresh();
+            record.refresh();
+            return record;
         } else {
             dsl.attach(record);
             record.update();
-            return record.refresh();
+            record.refresh();
+            return record;
         }
     }
 
@@ -134,7 +137,7 @@ public class ParserMetricsRepository {
             record.update();
             return 1;
         } else {
-            ParserMetricsRecord newRecord = new ParserMetricsRecord();
+            ParserMetricsRecord newRecord = dsl.newRecord(ParserMetrics.PARSER_METRICS);
             newRecord.setSourceId(sourceId);
             newRecord.setSourceType(sourceType.name());
             newRecord.setDate(date);
@@ -160,7 +163,7 @@ public class ParserMetricsRepository {
             record.update();
             return 1;
         } else {
-            ParserMetricsRecord newRecord = new ParserMetricsRecord();
+            ParserMetricsRecord newRecord = dsl.newRecord(ParserMetrics.PARSER_METRICS);
             newRecord.setSourceId(sourceId);
             newRecord.setSourceType(sourceType.name());
             newRecord.setDate(date);

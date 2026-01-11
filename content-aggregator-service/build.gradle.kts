@@ -21,7 +21,7 @@ plugins {
     java
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
-    id("nu.studer.jooq") version "8.2.1"
+    id("nu.studer.jooq") version "9.0"
 }
 
 group = "com.contentagg"
@@ -52,6 +52,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-cache")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
+    implementation("org.springframework.data:spring-data-commons")
 
     // Database
     implementation("org.postgresql:postgresql:${postgresqlVersion}")
@@ -119,9 +120,11 @@ tasks.named<Jar>("jar") {
 
 // jOOQ Codegen Configuration
 jooq {
+    version.set("3.19.26")
+
     configurations {
         create("main") {
-            generateSchemaSourceOnCompilation.set(false)  // We'll generate manually
+            generateSchemaSourceOnCompilation.set(false)
 
             jooqConfiguration.apply {
                 logging = org.jooq.meta.jaxb.Logging.WARN
@@ -154,4 +157,32 @@ jooq {
             }
         }
     }
+}
+
+dependencies {
+    jooqGenerator("org.postgresql:postgresql:${postgresqlVersion}")
+}
+
+// Apply Liquibase migrations task
+tasks.register<JavaExec>("update") {
+    group = "database"
+    description = "Apply Liquibase migrations"
+
+    mainClass.set("liquibase.integration.commandline.Main")
+    classpath = sourceSets["main"].runtimeClasspath
+    args = listOf(
+        "--url=jdbc:postgresql://localhost:5434/aggregator_service_db",
+        "--username=postgres",
+        "--password=postgres",
+        "update"
+    )
+}
+
+// Task for migrations + jOOQ generation
+tasks.register("dbSetup") {
+    group = "database"
+    description = "Apply Liquibase migrations and generate jOOQ classes"
+
+    dependsOn("update")           // 1. Apply migrations
+    finalizedBy("generateJooq")   // 2. Generate jOOQ classes
 }

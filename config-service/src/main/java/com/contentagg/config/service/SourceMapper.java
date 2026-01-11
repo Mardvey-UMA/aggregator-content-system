@@ -1,33 +1,41 @@
 package com.contentagg.config.service;
 
-import com.contentagg.config.db.tables.records.SourceRecord;
+import com.contentagg.config.db.tables.records.SourcesRecord;
+import com.contentagg.config.db.tables.Sources;
 import com.contentagg.config.dto.SourceRequest;
 import com.contentagg.config.dto.SourceResponse;
 import com.contentagg.config.enums.SourceType;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.jooq.DSLContext;
+import org.jooq.JSONB;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 
 /**
- * Mapper for converting between SourceRecord/Source entity and DTOs.
+ * Mapper for converting between SourcesRecord/Source entity and DTOs.
  * Uses modern Java patterns for clean conversion.
  */
 @Component
 public class SourceMapper {
 
     private final ObjectMapper objectMapper;
+    private final DSLContext dsl;
 
-    public SourceMapper(ObjectMapper objectMapper) {
+    public SourceMapper(ObjectMapper objectMapper, DSLContext dsl) {
         this.objectMapper = objectMapper;
+        this.dsl = dsl;
     }
 
     /**
-     * Convert SourceRequest to SourceRecord (jOOQ)
+     * Convert SourceRequest to SourcesRecord (jOOQ)
      */
-    public SourceRecord toRecord(SourceRequest request) {
-        SourceRecord record = new SourceRecord();
+    public SourcesRecord toRecord(SourceRequest request) {
+        SourcesRecord record = dsl.newRecord(Sources.SOURCES);
         record.setSourceType(request.sourceType().name());
         record.setName(request.name());
         record.setUrl(request.url());
@@ -38,9 +46,9 @@ public class SourceMapper {
     }
 
     /**
-     * Update SourceRecord from SourceRequest
+     * Update SourcesRecord from SourceRequest
      */
-    public void updateRecord(SourceRecord record, SourceRequest request) {
+    public void updateRecord(SourcesRecord record, SourceRequest request) {
         record.setSourceType(request.sourceType().name());
         record.setName(request.name());
         record.setUrl(request.url());
@@ -50,9 +58,9 @@ public class SourceMapper {
     }
 
     /**
-     * Convert SourceRecord to SourceResponse
+     * Convert SourcesRecord to SourceResponse
      */
-    public SourceResponse toResponse(SourceRecord record) {
+    public SourceResponse toResponse(SourcesRecord record) {
         return new SourceResponse(
                 record.getId().toString(),
                 SourceType.valueOf(record.getSourceType()),
@@ -61,30 +69,44 @@ public class SourceMapper {
                 record.getUpdateFrequencyMinutes(),
                 record.getIsActive(),
                 parseParametersFromJson(record.getParameters()),
-                record.getCreatedAt(),
-                record.getUpdatedAt()
+                toInstant(record.getCreatedAt()),
+                toInstant(record.getUpdatedAt())
         );
     }
 
     /**
-     * Convert parameters Map to JSON string for storage
+     * Convert LocalDateTime to Instant
      */
-    private String convertParametersToJson(Map<String, Object> parameters) {
+    private Instant toInstant(LocalDateTime localDateTime) {
+        if (localDateTime == null) {
+            return null;
+        }
+        return localDateTime.atZone(ZoneId.systemDefault()).toInstant();
+    }
+
+    /**
+     * Convert parameters Map to JSONB for storage
+     */
+    private JSONB convertParametersToJson(Map<String, Object> parameters) {
         if (parameters == null || parameters.isEmpty()) {
-            return "{}";
+            return JSONB.valueOf("{}");
         }
         try {
-            return objectMapper.writeValueAsString(parameters);
+            return JSONB.valueOf(objectMapper.writeValueAsString(parameters));
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to convert parameters to JSON", e);
         }
     }
 
     /**
-     * Parse JSON string to parameters Map
+     * Parse JSONB to parameters Map
      */
     @SuppressWarnings("unchecked")
-    private Map<String, Object> parseParametersFromJson(String json) {
+    private Map<String, Object> parseParametersFromJson(JSONB jsonb) {
+        if (jsonb == null) {
+            return Map.of();
+        }
+        String json = jsonb.data();
         if (json == null || json.isBlank() || "{}".equals(json)) {
             return Map.of();
         }

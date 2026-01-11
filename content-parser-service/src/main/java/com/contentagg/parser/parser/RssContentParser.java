@@ -6,6 +6,7 @@ import com.contentagg.parser.enums.SourceType;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
 import com.rometools.rome.io.SyndFeedInput;
+import com.rometools.rome.io.XmlReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -47,7 +48,7 @@ public class RssContentParser implements ContentParser {
             long startTime = System.currentTimeMillis();
 
             SyndFeedInput input = new SyndFeedInput();
-            SyndFeed feed = input.build(new URL(feedUrl));
+            SyndFeed feed = input.build(new XmlReader(new URL(feedUrl)));
 
             List<SyndEntry> entries = feed.getEntries();
             Integer maxEntries = sourceConfig.getIntParameter("maxEntries", 100);

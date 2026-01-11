@@ -24,6 +24,7 @@ public class QuartzConfig {
         jobDetailFactory.setJobClass(ParseAllSourcesJob.class);
         jobDetailFactory.setDescription("Trigger parsing for all active sources");
         jobDetailFactory.setDurability(true);
+        jobDetailFactory.setName("parseAllSourcesJob");
         return jobDetailFactory;
     }
 
@@ -37,7 +38,7 @@ public class QuartzConfig {
         // Default: every 5 minutes. Can be overridden via environment variable
         String cronExpression = System.getenv().getOrDefault("PARSER_CRON_EXPRESSION", "0 */5 * * * ?");
         trigger.setCronExpression(cronExpression);
-        trigger.setTriggerName("parseAllSourcesTrigger");
+        trigger.setName("parseAllSourcesTrigger");
         return trigger;
     }
 
@@ -45,9 +46,9 @@ public class QuartzConfig {
      * Quartz scheduler factory bean.
      */
     @Bean
-    public SchedulerFactoryBean schedulerFactoryBean(Trigger parseAllSourcesTrigger) {
+    public SchedulerFactoryBean schedulerFactoryBean(JobDetailFactoryBean parseAllSourcesJobDetail, Trigger parseAllSourcesTrigger) {
         SchedulerFactoryBean schedulerFactoryBean = new SchedulerFactoryBean();
-        schedulerFactoryBean.setJobDetails(parseAllSourcesTrigger.getJobDetail());
+        schedulerFactoryBean.setJobDetails(parseAllSourcesJobDetail.getObject());
         schedulerFactoryBean.setTriggers(parseAllSourcesTrigger);
 
         // Configure Quartz properties
