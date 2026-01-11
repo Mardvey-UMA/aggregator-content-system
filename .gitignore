@@ -26,6 +26,3 @@ logs/
 # Application
 application-local.yml
 application-dev.yml
-
-# jOOQ generated classes
-**/src/main/generated/jooq/
