@@ -7,7 +7,10 @@ val springKafkaVersion: String by project
 val kafkaClientsVersion: String by project
 val protobufVersion: String by project
 val grpcVersion: String by project
-//val lombokVersion: String by project // Incompatible with Java 25
+val lombokVersion: String by project
+val redissonVersion: String by project
+val springDataRedisVersion: String by project
+val apacheHttpClient5Version: String by project
 val guavaVersion: String by project
 val commonsCodecVersion: String by project
 val caffeineVersion: String by project
@@ -72,6 +75,13 @@ dependencies {
     implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
     implementation("org.jooq:jooq:${jooqVersion}")
+
+    // Redis
+    implementation("org.springframework.boot:spring-boot-starter-data-redis")
+    implementation("org.redisson:redisson-spring-boot-starter:${redissonVersion}")
+
+    // HTTP Clients
+    implementation("org.apache.httpcomponents.client5:httpclient5:${apacheHttpClient5Version}")
 
     // Kafka
     implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")

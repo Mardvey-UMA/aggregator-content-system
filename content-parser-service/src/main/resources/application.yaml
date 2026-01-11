@@ -60,8 +60,13 @@ s3:
 
 config-service:
   url: ${CONFIG_SERVICE_URL:http://localhost:8081}
+  connection-timeout: 5000
+  read-timeout: 10000
   poll-interval: ${CONFIG_POLL_INTERVAL:30000}
   cache-ttl: ${CONFIG_CACHE_TTL:60000}
+
+config:
+  cache-ttl-hours: 24
 
 telegram:
   api-id: ${TELEGRAM_API_ID:}
