@@ -1,7 +1,8 @@
 databaseChangeLog:
-  - logicalFilePath: changelog.yaml
-  - changeLogId: aggregator-service
-    changes:
-      - includeAll:
-          path: migrations
-          relativeToChangelogFile: true
+  - changeSet:
+      id: 09-01-2026-aggregator-service-01
+      author: system
+      changes:
+        - include:
+            file: migrations/09_01_2026_aggregator_service_01.sql
+            relativeToChangelogFile: true

@@ -1,0 +1,15 @@
+syntax = "proto3";
+package com.contentagg.parser;
+
+enum MediaType {
+  UNKNOWN = 0;
+  PHOTO = 1;
+  VIDEO = 2;
+}
+
+message RawContent {
+  string content_id = 1;
+  string source_type = 2;
+  string title = 3;
+  string text = 4;
+}

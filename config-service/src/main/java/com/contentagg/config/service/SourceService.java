@@ -1,6 +1,6 @@
 package com.contentagg.config.service;
 
-import com.contentagg.config.domain.Source;
+import com.contentagg.config.db.tables.records.SourceRecord;
 import com.contentagg.config.dto.SourceRequest;
 import com.contentagg.config.dto.SourceResponse;
 import com.contentagg.config.dto.SourceUpdateEvent;
@@ -88,9 +88,9 @@ public class SourceService {
     @Transactional(readOnly = true)
     public SourceResponse getSourceById(UUID id) {
         log.debug("Fetching source by id: {}", id);
-        Source source = repository.findById(id)
+        SourceRecord record = repository.findById(id)
                 .orElseThrow(() -> new SourceNotFoundException(id.toString()));
-        return mapper.toResponse(source);
+        return mapper.toResponse(record);
     }
 
     /**
@@ -111,15 +111,15 @@ public class SourceService {
             );
         }
 
-        // Create entity
-        Source source = mapper.toEntity(request);
-        Source saved = repository.save(source);
+        // Create record
+        SourceRecord record = mapper.toRecord(request);
+        SourceRecord saved = repository.insert(record);
 
         // Publish event
         SourceUpdateEvent event = new SourceUpdateEvent(
                 saved.getId().toString(),
                 SourceUpdateEvent.SourceEventType.CREATED,
-                saved.getSourceType(),
+                SourceType.valueOf(saved.getSourceType()),
                 saved.getName(),
                 saved.getIsActive(),
                 null
@@ -142,13 +142,13 @@ public class SourceService {
         validateSourceRequest(request);
 
         // Get existing
-        Source existing = repository.findById(id)
+        SourceRecord existing = repository.findById(id)
                 .orElseThrow(() -> new SourceNotFoundException(id.toString()));
 
         // Check for duplicate (excluding current)
         repository.findByTypeAndName(request.sourceType(), request.name())
-                .ifPresent(source -> {
-                    if (!source.getId().equals(id)) {
+                .ifPresent(record -> {
+                    if (!record.getId().equals(id)) {
                         throw new InvalidSourceException(
                                 "Source with type '" + request.sourceType() + "' and name '" + request.name() + "' already exists"
                         );
@@ -156,14 +156,14 @@ public class SourceService {
                 });
 
         // Update fields
-        mapper.updateEntity(existing, request);
-        Source updated = repository.save(existing);
+        mapper.updateRecord(existing, request);
+        SourceRecord updated = repository.update(existing);
 
         // Publish event
         SourceUpdateEvent event = new SourceUpdateEvent(
                 updated.getId().toString(),
                 SourceUpdateEvent.SourceEventType.UPDATED,
-                updated.getSourceType(),
+                SourceType.valueOf(updated.getSourceType()),
                 updated.getName(),
                 updated.getIsActive(),
                 null
@@ -182,17 +182,17 @@ public class SourceService {
     public void deleteSource(UUID id) {
         log.info("Deleting source: {}", id);
 
-        Source source = repository.findById(id)
+        SourceRecord record = repository.findById(id)
                 .orElseThrow(() -> new SourceNotFoundException(id.toString()));
 
-        repository.deleteById(source.getId());
+        repository.deleteById(record.getId());
 
         // Publish event
         SourceUpdateEvent event = new SourceUpdateEvent(
-                source.getId().toString(),
+                record.getId().toString(),
                 SourceUpdateEvent.SourceEventType.DELETED,
-                source.getSourceType(),
-                source.getName(),
+                SourceType.valueOf(record.getSourceType()),
+                record.getName(),
                 false,
                 null
         );

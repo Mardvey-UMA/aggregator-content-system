@@ -2,7 +2,7 @@ val javaVersion: String by project
 val postgresqlVersion: String by project
 val hikariVersion: String by project
 val liquibaseVersion: String by project
-//val jooqVersion: String by project // Using JPA instead
+val jooqVersion: String by project
 val springKafkaVersion: String by project
 val kafkaClientsVersion: String by project
 //val protobufVersion: String by project // Using JSON instead
@@ -28,6 +28,7 @@ plugins {
     java
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
+    id("nu.studer.jooq") version "8.2.1"
 }
 
 group = "com.contentagg"
@@ -36,6 +37,15 @@ version = "0.1.0-SNAPSHOT"
 java {
     sourceCompatibility = JavaVersion.toVersion(javaVersion)
     targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+// JOOQ source sets for generated code
+sourceSets {
+    main {
+        java {
+            srcDirs("src/main/generated/jooq")
+        }
+    }
 }
 
 repositories {
@@ -47,7 +57,6 @@ dependencies {
     // Spring Boot Starters
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-webflux")
-    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-cache")
@@ -56,8 +65,8 @@ dependencies {
     implementation("org.postgresql:postgresql:${postgresqlVersion}")
     implementation("com.zaxxer:HikariCP:${hikariVersion}")
     implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
-    // Using JPA instead of JOOQ for simplicity
-    // implementation("org.jooq:jooq:${jooqVersion}")
+    implementation("org.springframework.boot:spring-boot-starter-quartz")
+    implementation("org.jooq:jooq:${jooqVersion}")
 
     // Kafka
     implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
@@ -96,6 +105,8 @@ dependencies {
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.kafka:spring-kafka-test")
+    testImplementation("com.h2database:h2:2.2.224")
+    testImplementation("org.jooq:jooq-codegen:${jooqVersion}")
     testImplementation("org.testcontainers:postgresql:${testcontainersVersion}")
     testImplementation("org.testcontainers:kafka:${testcontainersVersion}")
     testImplementation("org.wiremock:wiremock:${wiremockVersion}")
@@ -116,4 +127,43 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
 
 tasks.named<Jar>("jar") {
     enabled = false
+}
+
+// jOOQ Codegen Configuration
+jooq {
+    configurations {
+        create("main") {
+            generateSchemaSourceOnCompilation.set(false)  // We'll generate manually
+
+            jooqConfiguration.apply {
+                logging = org.jooq.meta.jaxb.Logging.WARN
+
+                jdbc.apply {
+                    url = "jdbc:postgresql://localhost:5433/parser_service_db"
+                    user = "postgres"
+                    password = "postgres"
+                }
+
+                generator.apply {
+                    database.apply {
+                        name = "org.jooq.meta.postgres.PostgresDatabase"
+                        inputSchema = "public"
+                        includes = ".*"
+                    }
+
+                    generate.apply {
+                        isJavaTimeTypes = true
+                        isPojos = true
+                        isDaos = false
+                        isFluentSetters = true
+                    }
+
+                    target.apply {
+                        packageName = "com.contentagg.parser.db"
+                        directory = "src/main/generated/jooq"
+                    }
+                }
+            }
+        }
+    }
 }

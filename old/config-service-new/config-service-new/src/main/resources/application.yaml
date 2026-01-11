@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: config-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  liquibase:
+    enabled: true
+    change-log: classpath:changelog/changelog.yaml
+
+server:
+  port: ${SERVER_PORT:8081}
+
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  topics:
+    source-config-updated: ${KAFKA_TOPIC_SOURCE_CONFIG_UPDATED:source.config.updated}
+  producer:
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.contentagg: ${LOG_LEVEL_APP:DEBUG}

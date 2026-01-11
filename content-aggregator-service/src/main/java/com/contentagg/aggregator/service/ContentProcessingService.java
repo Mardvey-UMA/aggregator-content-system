@@ -1,7 +1,8 @@
 package com.contentagg.aggregator.service;
 
-import com.contentagg.aggregator.domain.AggregatedContent;
+import com.contentagg.aggregator.db.tables.records.AggregatedContentRecord;
 import com.contentagg.aggregator.dto.ContentParsedEvent;
+import com.contentagg.aggregator.enums.SourceType;
 import com.contentagg.aggregator.repository.AggregatedContentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Timer;
@@ -69,11 +70,11 @@ public class ContentProcessingService {
                 return;
             }
 
-            // Map event to entity
-            AggregatedContent content = mapToEntity(event);
+            // Map event to record
+            AggregatedContentRecord content = mapToRecord(event);
 
             // Save to database
-            AggregatedContent saved = contentRepository.save(content);
+            AggregatedContentRecord saved = contentRepository.save(content);
 
             log.info("Saved aggregated content: id={}, source={}:{}, hash={}",
                     saved.getId(),
@@ -111,20 +112,31 @@ public class ContentProcessingService {
     }
 
     /**
-     * Map ContentParsedEvent to AggregatedContent entity.
+     * Map ContentParsedEvent to AggregatedContentRecord (jOOQ).
      */
-    private AggregatedContent mapToEntity(ContentParsedEvent event) {
-        AggregatedContent content = new AggregatedContent();
-        content.setContentHash(event.contentHash());
-        content.setTitle(event.title());
-        content.setDescription(event.description());
-        content.setSourceId(event.sourceId());
-        content.setSourceType(event.sourceType());
-        content.setUrl(event.url());
-        content.setPublishedAt(event.publishedAt());
-        content.setAuthor(event.author());
-        content.setMedia(event.media());
-        content.setMetadata(event.metadata());
-        return content;
+    private AggregatedContentRecord mapToRecord(ContentParsedEvent event) {
+        AggregatedContentRecord record = new AggregatedContentRecord();
+        record.setContentHash(event.contentHash());
+        record.setTitle(event.title());
+        record.setDescription(event.description());
+        record.setSourceId(event.sourceId());
+        record.setSourceType(event.sourceType().name());
+        record.setUrl(event.url());
+        record.setPublishedAt(event.publishedAt());
+        record.setAuthor(event.author());
+
+        // Convert media and metadata to JSON
+        try {
+            if (event.media() != null && !event.media().isEmpty()) {
+                record.setMedia(objectMapper.writeValueAsString(event.media()));
+            }
+            if (event.metadata() != null && !event.metadata().isEmpty()) {
+                record.setMetadata(objectMapper.writeValueAsString(event.metadata()));
+            }
+        } catch (Exception e) {
+            log.error("Failed to serialize media/metadata to JSON: {}", e.getMessage());
+        }
+
+        return record;
     }
 }

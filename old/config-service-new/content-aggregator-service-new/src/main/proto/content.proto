@@ -1,0 +1,16 @@
+syntax = "proto3";
+package com.contentagg.aggregator;
+
+message RawContent {
+  string content_id = 1;
+  string source_type = 2;
+  string title = 3;
+  string text = 4;
+}
+
+message UnifiedContent {
+  string content_id = 1;
+  string source_type = 2;
+  string title = 3;
+  string text = 4;
+}

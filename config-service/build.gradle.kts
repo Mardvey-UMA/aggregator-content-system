@@ -24,7 +24,6 @@ plugins {
     java
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
-    id("nu.studer.jooq") version "8.2.1"
 }
 
 group = "com.contentagg"
@@ -35,14 +34,14 @@ java {
     targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
 
-// JOOQ source sets - uncomment when JOOQ code generation is enabled
-// sourceSets {
-//     main {
-//         java {
-//             srcDirs("src/main/generated/jooq")
-//         }
-//     }
-// }
+// JOOQ source sets for generated code
+sourceSets {
+    main {
+        java {
+            srcDirs("src/main/generated/jooq")
+        }
+    }
+}
 
 repositories {
     mavenCentral()
@@ -51,7 +50,6 @@ repositories {
 dependencies {
     // Spring Boot Starters
     implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
@@ -60,9 +58,7 @@ dependencies {
     implementation("org.postgresql:postgresql:${postgresqlVersion}")
     implementation("com.zaxxer:HikariCP:${hikariVersion}")
     implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
-    // JOOQ - uncomment when JOOQ code generation is enabled
-    // implementation("org.jooq:jooq:${jooqVersion}")
-    // jooqGenerator("org.jooq.meta.extensions.ddl.DDLDatabase")
+    implementation("org.jooq:jooq:${jooqVersion}")
 
     // Kafka
     implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
@@ -95,8 +91,10 @@ dependencies {
 
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("com.h2database:h2:2.2.224")
     testImplementation("org.testcontainers:postgresql:${testcontainersVersion}")
     testImplementation("org.testcontainers:junit-jupiter:${testcontainersVersion}")
+    testImplementation("org.jooq:jooq-codegen:${jooqVersion}")
 }
 
 tasks.withType<JavaCompile> {
@@ -116,42 +114,38 @@ tasks.named<Jar>("jar") {
     enabled = false
 }
 
-// JOOQ Configuration - commented out until JOOQ code generation is needed
-// The project uses JPA for now. To generate JOOQ code:
-// 1. Start PostgreSQL database
-// 2. Run: ./gradlew generateJooq
-//
-// jooq {
-//     configurations {
-//         create("main") {
-//             generateSchemaSourceOnCompilation.set(false)
-//             jooqConfiguration {
-//                 logging = org.jooq.meta.jaxb.Logging.WARN
-//
-//                 generator {
-//                     database {
-//                         name = "org.jooq.meta.PostgreSQLDatabase"
-//                         url = "jdbc:postgresql://localhost:5432/config_db"
-//                         username = "config_user"
-//                         password = "config_password"
-//                         schema = "public"
-//                     }
-//
-//                     generate {
-//                         isPojos = true
-//                         isDaos = false
-//                         isRecords = true
-//                         isImmutablePojos = true
-//                         isFluentSetters = true
-//                         isJavaTimeTypes = true
-//                     }
-//
-//                     target {
-//                         packageName = "com.contentagg.config.db"
-//                         directory = "src/main/generated/jooq"
-//                     }
-//                 }
-//             }
-//         }
-//     }
-// }
+// Apply Liquibase migrations task
+tasks.register("update") {
+    group = "liquibase"
+    description = "Apply Liquibase migrations"
+
+    dependsOn("classes")
+
+    doLast {
+        javaexec {
+            classpath = sourceSets["main"].runtimeClasspath
+            mainClass.set("liquibase.integration.commandline.Main")
+            args = listOf(
+                "--url=jdbc:postgresql://localhost:5432/config_service_db",
+                "--username=postgres",
+                "--password=postgres",
+                "update"
+            )
+        }
+    }
+}
+
+// Generate jOOQ classes task
+tasks.register("generateJooq") {
+    group = "jooq"
+    description = "Generate jOOQ classes from database schema"
+
+    dependsOn("update")  // First apply migrations
+
+    doLast {
+        javaexec {
+            classpath = sourceSets["main"].runtimeClasspath
+            mainClass.set("org.jooq.codegen.GenerationTool")
+        }
+    }
+}

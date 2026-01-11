@@ -1,57 +1,97 @@
 package com.contentagg.config.service;
 
-import com.contentagg.config.domain.Source;
+import com.contentagg.config.db.tables.records.SourceRecord;
 import com.contentagg.config.dto.SourceRequest;
 import com.contentagg.config.dto.SourceResponse;
+import com.contentagg.config.enums.SourceType;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+
 /**
- * Mapper for converting between Source entity and DTOs.
+ * Mapper for converting between SourceRecord/Source entity and DTOs.
  * Uses modern Java patterns for clean conversion.
  */
 @Component
 public class SourceMapper {
 
-    /**
-     * Convert SourceRequest to Source entity
-     */
-    public Source toEntity(SourceRequest request) {
-        Source source = new Source();
-        source.setSourceType(request.sourceType());
-        source.setName(request.name());
-        source.setUrl(request.url());
-        source.setUpdateFrequencyMinutes(request.updateFrequencyMinutes());
-        source.setIsActive(request.isActive());
-        source.setParameters(request.parameters());
-        return source;
+    private final ObjectMapper objectMapper;
+
+    public SourceMapper(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
     /**
-     * Update Source entity from SourceRequest
+     * Convert SourceRequest to SourceRecord (jOOQ)
      */
-    public void updateEntity(Source source, SourceRequest request) {
-        source.setSourceType(request.sourceType());
-        source.setName(request.name());
-        source.setUrl(request.url());
-        source.setUpdateFrequencyMinutes(request.updateFrequencyMinutes());
-        source.setIsActive(request.isActive());
-        source.setParameters(request.parameters());
+    public SourceRecord toRecord(SourceRequest request) {
+        SourceRecord record = new SourceRecord();
+        record.setSourceType(request.sourceType().name());
+        record.setName(request.name());
+        record.setUrl(request.url());
+        record.setUpdateFrequencyMinutes(request.updateFrequencyMinutes());
+        record.setIsActive(request.isActive());
+        record.setParameters(convertParametersToJson(request.parameters()));
+        return record;
     }
 
     /**
-     * Convert Source entity to SourceResponse
+     * Update SourceRecord from SourceRequest
      */
-    public SourceResponse toResponse(Source source) {
+    public void updateRecord(SourceRecord record, SourceRequest request) {
+        record.setSourceType(request.sourceType().name());
+        record.setName(request.name());
+        record.setUrl(request.url());
+        record.setUpdateFrequencyMinutes(request.updateFrequencyMinutes());
+        record.setIsActive(request.isActive());
+        record.setParameters(convertParametersToJson(request.parameters()));
+    }
+
+    /**
+     * Convert SourceRecord to SourceResponse
+     */
+    public SourceResponse toResponse(SourceRecord record) {
         return new SourceResponse(
-                source.getId().toString(),
-                source.getSourceType(),
-                source.getName(),
-                source.getUrl(),
-                source.getUpdateFrequencyMinutes(),
-                source.getIsActive(),
-                source.getParameters(),
-                source.getCreatedAt(),
-                source.getUpdatedAt()
+                record.getId().toString(),
+                SourceType.valueOf(record.getSourceType()),
+                record.getName(),
+                record.getUrl(),
+                record.getUpdateFrequencyMinutes(),
+                record.getIsActive(),
+                parseParametersFromJson(record.getParameters()),
+                record.getCreatedAt(),
+                record.getUpdatedAt()
         );
+    }
+
+    /**
+     * Convert parameters Map to JSON string for storage
+     */
+    private String convertParametersToJson(Map<String, Object> parameters) {
+        if (parameters == null || parameters.isEmpty()) {
+            return "{}";
+        }
+        try {
+            return objectMapper.writeValueAsString(parameters);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to convert parameters to JSON", e);
+        }
+    }
+
+    /**
+     * Parse JSON string to parameters Map
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> parseParametersFromJson(String json) {
+        if (json == null || json.isBlank() || "{}".equals(json)) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(json, Map.class);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to parse parameters from JSON", e);
+        }
     }
 }

@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: content-aggregator-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  liquibase:
+    enabled: true
+    change-log: classpath:changelog/changelog.yaml
+
+server:
+  port: ${SERVER_PORT:8086}
+
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  topics:
+    input:
+      telegram: ${KAFKA_TOPIC_INPUT_TELEGRAM:raw-content-telegram}
+      habr: ${KAFKA_TOPIC_INPUT_HABR:raw-content-habr}
+      vcru: ${KAFKA_TOPIC_INPUT_VCRU:raw-content-vcru}
+      rss: ${KAFKA_TOPIC_INPUT_RSS:raw-content-rss}
+    output:
+      unified: ${KAFKA_TOPIC_OUTPUT_UNIFIED:unified-content}
+  consumer:
+    group-id: ${KAFKA_CONSUMER_GROUP_ID:content-aggregator}
+    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value-deserializer: com.contentagg.aggregator.integration.kafka.ProtobufDeserializer
+  producer:
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    value-serializer: com.contentagg.aggregator.integration.kafka.ProtobufSerializer

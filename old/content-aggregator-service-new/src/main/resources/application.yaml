@@ -1,0 +1,130 @@
+spring:
+  application:
+    name: content-aggregator-service
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT:30000}
+      idle-timeout: ${DB_IDLE_TIMEOUT:600000}
+      max-lifetime: ${DB_MAX_LIFETIME:1800000}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: ${JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: ${JPA_BATCH_SIZE:50}
+        order_inserts: true
+        order_updates: true
+
+  liquibase:
+    enabled: true
+    change-log: classpath:changelog/changelog.yaml
+    contexts: ${LIQUIBASE_CONTEXTS:production}
+
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=10000,expireAfterWrite=60m
+
+server:
+  port: ${SERVER_PORT:8086}
+  shutdown: graceful
+
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  topics:
+    input:
+      telegram: ${KAFKA_TOPIC_INPUT_TELEGRAM:raw-content-telegram}
+      habr: ${KAFKA_TOPIC_INPUT_HABR:raw-content-habr}
+      vcru: ${KAFKA_TOPIC_INPUT_VCRU:raw-content-vcru}
+      rss: ${KAFKA_TOPIC_INPUT_RSS:raw-content-rss}
+    output:
+      unified: ${KAFKA_TOPIC_OUTPUT_UNIFIED:unified-content}
+  consumer:
+    group-id: ${KAFKA_CONSUMER_GROUP_ID:content-aggregator}
+    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    value-deserializer: com.contentagg.aggregator.integration.kafka.ProtobufDeserializer
+    auto-offset-reset: ${KAFKA_CONSUMER_AUTO_OFFSET_RESET:earliest}
+    enable-auto-commit: ${KAFKA_CONSUMER_ENABLE_AUTO_COMMIT:false}
+    properties:
+      max.poll.records: ${KAFKA_CONSUMER_MAX_POLL_RECORDS:100}
+      session.timeout.ms: ${KAFKA_CONSUMER_SESSION_TIMEOUT:30000}
+      max.poll.interval.ms: ${KAFKA_CONSUMER_MAX_POLL_INTERVAL:300000}
+  producer:
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    value-serializer: com.contentagg.aggregator.integration.kafka.ProtobufSerializer
+    acks: ${KAFKA_PRODUCER_ACKS:all}
+    retries: ${KAFKA_PRODUCER_RETRIES:3}
+    properties:
+      max.in.flight.requests.per.connection: ${KAFKA_PRODUCER_MAX_IN_FLIGHT:1}
+      enable.idempotence: ${KAFKA_PRODUCER_IDEMPOTENCE:true}
+      request.timeout.ms: ${KAFKA_PRODUCER_REQUEST_TIMEOUT:30000}
+      delivery.timeout.ms: ${KAFKA_PRODUCER_DELIVERY_TIMEOUT:120000}
+  listener:
+    ack-mode: ${KAFKA_LISTENER_ACK_MODE:manual}
+    concurrency: ${KAFKA_LISTENER_CONCURRENCY:4}
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  bucket: ${MINIO_BUCKET:content-media}
+  connect-timeout: ${MINIO_CONNECT_TIMEOUT:10000}
+  write-timeout: ${MINIO_WRITE_TIMEOUT:60000}
+  read-timeout: ${MINIO_READ_TIMEOUT:10000}
+
+aggregator:
+  deduplication:
+    enabled: ${DEDUPLICATION_ENABLED:true}
+    hash-algorithm: ${DEDUPLICATION_HASH_ALGORITHM:SHA-256}
+  processing:
+    batch-size: ${PROCESSING_BATCH_SIZE:100}
+    batch-timeout: ${PROCESSING_BATCH_TIMEOUT:5000}
+    concurrent-processors: ${PROCESSING_CONCURRENT_PROCESSORS:4}
+  metrics:
+    collection-interval: ${METRICS_COLLECTION_INTERVAL:60000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS:health,info,metrics,prometheus}
+  endpoint:
+    health:
+      show-details: ${MANAGEMENT_HEALTH_DETAILS:always}
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.contentagg: ${LOG_LEVEL_APP:DEBUG}
+    org.springframework.kafka: ${LOG_LEVEL_KAFKA:INFO}
+    org.hibernate.SQL: ${LOG_LEVEL_SQL:${LOG_LEVEL_SQL_ENABLED:false}}
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+  show-actuator: true

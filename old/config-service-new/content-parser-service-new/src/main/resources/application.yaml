@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: content-parser-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  liquibase:
+    enabled: true
+    change-log: classpath:changelog/changelog.yaml
+
+server:
+  port: ${SERVER_PORT:8083}
+
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  topics:
+    raw-content-habr: ${KAFKA_TOPIC_RAW_CONTENT_HABR:raw-content-habr}
+    raw-content-rss: ${KAFKA_TOPIC_RAW_CONTENT_RSS:raw-content-rss}
+    raw-content-telegram: ${KAFKA_TOPIC_RAW_CONTENT_TELEGRAM:raw-content-telegram}
+    raw-content-vcru: ${KAFKA_TOPIC_RAW_CONTENT_VCRU:raw-content-vcru}
+  producer:
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    value-serializer: com.contentagg.parser.integration.kafka.ProtobufSerializer

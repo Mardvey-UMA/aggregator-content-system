@@ -1,8 +1,9 @@
 package com.contentagg.parser.service;
 
+import com.contentagg.parser.db.tables.records.ParserTaskRecord;
 import com.contentagg.parser.dto.ContentParsedEvent;
 import com.contentagg.parser.dto.SourceConfigResponse;
-import com.contentagg.parser.domain.ParserTask;
+import com.contentagg.parser.enums.SourceType;
 import com.contentagg.parser.httpclient.ConfigServiceClient;
 import com.contentagg.parser.parser.ContentParser;
 import com.contentagg.parser.repository.ParserTaskRepository;
@@ -20,7 +21,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -122,13 +122,14 @@ public class ParserOrchestrationService {
         Timer.Sample timer = Timer.start();
 
         // Create parser task record
-        ParserTask task = new ParserTask();
+        ParserTaskRecord task = new ParserTaskRecord();
         task.setSourceId(UUID.fromString(sourceConfig.id()));
-        task.setSourceType(sourceConfig.sourceType());
+        task.setSourceType(sourceConfig.sourceType().name());
         task.setTaskType("PARSE");
         task.setStatus("RUNNING");
         task.setScheduledAt(Instant.now());
         task.setStartedAt(Instant.now());
+        task.setRetryCount(0);
 
         try {
             log.debug("Parsing source: {} ({})", sourceConfig.name(), sourceConfig.sourceType());
@@ -177,7 +178,7 @@ public class ParserOrchestrationService {
         } catch (Exception e) {
             log.error("Failed to parse source {}: {}", sourceConfig.name(), e.getMessage(), e);
             task.setStatus("FAILED");
-            task.setErrorMessage(e.getMessage());
+            task.setErrorMessage(e.getMessage() != null ? e.getMessage() : "Unknown error");
             parseErrorsCounter.increment();
 
         } finally {

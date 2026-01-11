@@ -1,0 +1,123 @@
+version: '3.8'
+
+services:
+  # PostgreSQL для config-service
+  config-db:
+    image: postgres:16-alpine
+    container_name: contentagg-config-db
+    environment:
+      POSTGRES_DB: ${CONFIG_DB_NAME}
+      POSTGRES_USER: ${CONFIG_DB_USER}
+      POSTGRES_PASSWORD: ${CONFIG_DB_PASSWORD}
+    ports:
+      - "${CONFIG_DB_PORT}:5432"
+    volumes:
+      - config-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${CONFIG_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - contentagg-network
+
+  # PostgreSQL для content-parser-service
+  parser-db:
+    image: postgres:16-alpine
+    container_name: contentagg-parser-db
+    environment:
+      POSTGRES_DB: ${PARSER_DB_NAME}
+      POSTGRES_USER: ${PARSER_DB_USER}
+      POSTGRES_PASSWORD: ${PARSER_DB_PASSWORD}
+    ports:
+      - "${PARSER_DB_PORT}:5432"
+    volumes:
+      - parser-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PARSER_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - contentagg-network
+
+  # PostgreSQL для content-aggregator-service
+  aggregator-db:
+    image: postgres:16-alpine
+    container_name: contentagg-aggregator-db
+    environment:
+      POSTGRES_DB: ${AGGREGATOR_DB_NAME}
+      POSTGRES_USER: ${AGGREGATOR_DB_USER}
+      POSTGRES_PASSWORD: ${AGGREGATOR_DB_PASSWORD}
+    ports:
+      - "${AGGREGATOR_DB_PORT}:5432"
+    volumes:
+      - aggregator-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AGGREGATOR_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - contentagg-network
+
+  # Kafka с Zookeeper
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: contentagg-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - contentagg-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: contentagg-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - contentagg-network
+
+  # MinIO для S3 совместимого хранилища медиа
+  minio:
+    image: minio/minio:latest
+    container_name: contentagg-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    networks:
+      - contentagg-network
+
+volumes:
+  config-db-data:
+    driver: local
+  parser-db-data:
+    driver: local
+  aggregator-db-data:
+    driver: local
+  minio-data:
+    driver: local
+
+networks:
+  contentagg-network:
+    driver: bridge
