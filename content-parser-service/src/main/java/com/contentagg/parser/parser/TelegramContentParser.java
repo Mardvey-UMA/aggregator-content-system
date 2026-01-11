@@ -28,6 +28,6 @@ public class TelegramContentParser implements ContentParser {
 
     @Override
     public boolean supports(String sourceType) {
-        return sourceType.equals(SourceType.TELEGRAM_CHANNEL.name());
+        return sourceType.equals(SourceType.TELEGRAM.name());
     }
 }

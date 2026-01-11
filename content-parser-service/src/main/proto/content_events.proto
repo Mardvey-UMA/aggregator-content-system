@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package com.contentagg.parser.events;
+
+option java_package = "com.contentagg.parser.proto";
+option java_outer_classname = "ContentEventsProto";
+option java_multiple_files = true;
+
+// Тип источника
+enum SourceType {
+  SOURCE_TYPE_UNSPECIFIED = 0;
+  SOURCE_TYPE_HABR = 1;
+  SOURCE_TYPE_VCRU = 2;
+  SOURCE_TYPE_TELEGRAM = 3;
+  SOURCE_TYPE_RSS = 4;
+}
+
+// Формат контента
+enum ContentFormat {
+  CONTENT_FORMAT_UNSPECIFIED = 0;
+  CONTENT_FORMAT_HTML = 1;
+  CONTENT_FORMAT_MARKDOWN = 2;
+  CONTENT_FORMAT_PLAIN = 3;
+}
+
+// Тип медиафайла
+enum MediaType {
+  MEDIA_TYPE_UNSPECIFIED = 0;
+  MEDIA_TYPE_IMAGE = 1;
+  MEDIA_TYPE_VIDEO = 2;
+  MEDIA_TYPE_DOCUMENT = 3;
+  MEDIA_TYPE_AUDIO = 4;
+}
+
+// Событие: контент спарсен
+message ContentParsedEvent {
+  string content_id = 1;              // UUID
+  string external_id = 2;             // ID в исходной системе
+  SourceType source_type = 3;
+
+  string title = 4;
+  string raw_data = 5;                // Сырой HTML/Markdown/Plain
+  ContentFormat content_format = 6;
+  string url = 7;
+
+  string author_id = 8;
+  string author_name = 9;
+  int64 published_at = 10;            // Unix timestamp
+
+  string content_hash = 11;           // SHA256
+
+  repeated MediaFile media_files = 12;
+  map<string, string> metadata = 13;  // Дополнительные поля
+
+  int64 parsed_at = 14;               // Unix timestamp
+}
+
+// Медиафайл
+message MediaFile {
+  string media_id = 1;                // UUID
+  string s3_key = 2;
+  string s3_bucket = 3;
+  string file_name = 4;
+  int64 file_size = 5;
+  string mime_type = 6;
+  MediaType media_type = 7;
+  int32 media_order = 8;
+  string public_url = 9;
+  map<string, string> metadata = 10; // width, height и т.д.
+}
+
+// Событие: ошибка парсинга
+message ParsingErrorEvent {
+  SourceType source_type = 1;
+  string error_message = 2;
+  string stack_trace = 3;
+  map<string, string> context = 4;
+  int64 occurred_at = 5;              // Unix timestamp
+}
+
+// Статистика парсинга
+message ParsingStatsEvent {
+  SourceType source_type = 1;
+  string parse_date = 2;              // YYYY-MM-DD
+  int32 total_items = 3;
+  int32 success_count = 4;
+  int32 error_count = 5;
+  int32 deduplicated_count = 6;
+  int64 duration_ms = 7;
+}

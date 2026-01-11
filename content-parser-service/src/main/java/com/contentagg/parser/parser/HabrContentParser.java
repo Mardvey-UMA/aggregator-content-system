@@ -28,8 +28,6 @@ public class HabrContentParser implements ContentParser {
 
     @Override
     public boolean supports(String sourceType) {
-        return sourceType.equals(SourceType.HABR_COMPANY.name()) ||
-               sourceType.equals(SourceType.HABR_USER.name()) ||
-               sourceType.equals(SourceType.HABR_HUB.name());
+        return sourceType.equals(SourceType.HABR.name());
     }
 }

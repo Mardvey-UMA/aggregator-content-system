@@ -1,10 +1,11 @@
 spring:
   application:
     name: content-parser-service
+
   datasource:
-    url: ${PARSER_DB_URL}
-    username: ${PARSER_DB_USER}
-    password: ${PARSER_DB_PASSWORD}
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:content_parser_db}
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
@@ -12,52 +13,140 @@ spring:
       connection-timeout: ${DB_CONNECTION_TIMEOUT:10000}
       idle-timeout: ${DB_IDLE_TIMEOUT:300000}
       max-lifetime: ${DB_MAX_LIFETIME:900000}
+
   liquibase:
     enabled: true
     change-log: classpath:changelog/changelog.yaml
     contexts: ${LIQUIBASE_CONTEXTS:production}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: ${KAFKA_PRODUCER_ACKS:all}
+      retries: ${KAFKA_PRODUCER_RETRIES:3}
+      properties:
+        max.in.flight.requests.per.connection: ${KAFKA_PRODUCER_MAX_IN_FLIGHT:1}
+        enable.idempotence: ${KAFKA_PRODUCER_IDEMPOTENCE:true}
+        request.timeout.ms: ${KAFKA_PRODUCER_REQUEST_TIMEOUT:30000}
+        delivery.timeout.ms: ${KAFKA_PRODUCER_DELIVERY_TIMEOUT:120000}
+    consumer:
+      group-id: content-parser-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      auto-offset-reset: earliest
+
   cache:
     type: caffeine
     caffeine:
       spec: maximumSize=1000,expireAfterWrite=30m
 
 server:
-  port: ${SERVER_PORT:8083}
+  port: ${SERVER_PORT:8080}
   shutdown: graceful
 
-kafka:
-  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-  topics:
-    content-parsed: ${KAFKA_TOPIC_CONTENT_PARSED:content.parsed}
-  producer:
-    acks: ${KAFKA_PRODUCER_ACKS:all}
-    retries: ${KAFKA_PRODUCER_RETRIES:3}
-    properties:
-      max.in.flight.requests.per.connection: ${KAFKA_PRODUCER_MAX_IN_FLIGHT:1}
-      enable.idempotence: ${KAFKA_PRODUCER_IDEMPOTENCE:true}
-      request.timeout.ms: ${KAFKA_PRODUCER_REQUEST_TIMEOUT:30000}
-      delivery.timeout.ms: ${KAFKA_PRODUCER_DELIVERY_TIMEOUT:120000}
+redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+  password: ${REDIS_PASSWORD:}
 
-config:
-  service:
-    url: ${CONFIG_SERVICE_URL:http://localhost:8081}
-    poll-interval: ${CONFIG_POLL_INTERVAL:30000}
-    cache-ttl: ${CONFIG_CACHE_TTL:60000}
+s3:
+  endpoint: ${S3_ENDPOINT:http://localhost:9000}
+  access-key: ${S3_ACCESS_KEY:minioadmin}
+  secret-key: ${S3_SECRET_KEY:minioadmin}
+  bucket: ${S3_BUCKET:content-media}
+  region: ${S3_REGION:us-east-1}
+
+config-service:
+  url: ${CONFIG_SERVICE_URL:http://localhost:8081}
+  poll-interval: ${CONFIG_POLL_INTERVAL:30000}
+  cache-ttl: ${CONFIG_CACHE_TTL:60000}
+
+telegram:
+  api-id: ${TELEGRAM_API_ID:}
+  api-hash: ${TELEGRAM_API_HASH:}
+  phone: ${TELEGRAM_PHONE:}
+  session-path: ${TELEGRAM_SESSION_PATH:/data/telegram-session}
+
+kafka:
+  topics:
+    content-parsed: ${KAFKA_TOPIC_CONTENT_PARSED:content-parsed}
+    parsing-error: ${KAFKA_TOPIC_PARSING_ERROR:parsing-error}
+    parsing-stats: ${KAFKA_TOPIC_PARSING_STATS:parsing-stats}
 
 parser:
-  telegram:
-    api-id: ${TELEGRAM_API_ID}
-    api-hash: ${TELEGRAM_API_HASH}
-    phone: ${TELEGRAM_PHONE}
   habr:
     base-url: ${HABR_BASE_URL:https://habr.com}
-    rate-limit: ${HABR_RATE_LIMIT:100}
+    rate-limit: ${HABR_RATE_LIMIT:60}
   vcru:
     base-url: ${VCRU_BASE_URL:https://api.vc.ru}
-    rate-limit: ${VCRU_RATE_LIMIT:100}
+    rate-limit: ${VCRU_RATE_LIMIT:60}
+  telegram:
+    rate-limit: ${TELEGRAM_RATE_LIMIT:30}
   rss:
     timeout: ${RSS_TIMEOUT:30000}
     max-entries: ${RSS_MAX_ENTRIES:100}
+    rate-limit: ${RSS_RATE_LIMIT:120}
+
+resilience4j:
+  ratelimiter:
+    instances:
+      habr:
+        limitForPeriod: ${RATE_LIMIT_HABR:60}
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0s
+      vcru:
+        limitForPeriod: ${RATE_LIMIT_VCRU:60}
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0s
+      telegram:
+        limitForPeriod: ${RATE_LIMIT_TELEGRAM:30}
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0s
+      rss:
+        limitForPeriod: ${RATE_LIMIT_RSS:120}
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0s
+
+  circuitbreaker:
+    instances:
+      habr:
+        failureRateThreshold: ${CIRCUIT_BREAKER_FAILURE_RATE:50}
+        waitDurationInOpenState: ${CIRCUIT_BREAKER_WAIT_DURATION:5m}
+        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowSize: 10
+      vcru:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5m
+      telegram:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10m
+      rss:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 3m
+
+  retry:
+    instances:
+      habr:
+        maxAttempts: ${RETRY_MAX_ATTEMPTS:3}
+        waitDuration: ${RETRY_WAIT_DURATION:5s}
+        exponentialBackoffMultiplier: 2
+        retryExceptions:
+          - java.net.SocketTimeoutException
+          - org.springframework.web.client.HttpServerErrorException
+      vcru:
+        maxAttempts: 3
+        waitDuration: 3s
+        exponentialBackoffMultiplier: 2
+      telegram:
+        maxAttempts: 5
+        waitDuration: 10s
+        exponentialBackoffMultiplier: 2
+      rss:
+        maxAttempts: 3
+        waitDuration: 2s
+        exponentialBackoffMultiplier: 2
 
 management:
   endpoints:
@@ -77,8 +166,9 @@ management:
 logging:
   level:
     root: ${LOG_LEVEL_ROOT:INFO}
-    com.contentagg: ${LOG_LEVEL_APP:DEBUG}
+    com.contentagg.parser: ${LOG_LEVEL_APP:DEBUG}
     org.springframework.kafka: ${LOG_LEVEL_KAFKA:INFO}
+    org.jooq: DEBUG
     org.hibernate.SQL: ${LOG_LEVEL_SQL:${LOG_LEVEL_SQL_ENABLED:false}}
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

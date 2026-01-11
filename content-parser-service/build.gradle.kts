@@ -5,8 +5,8 @@ val liquibaseVersion: String by project
 val jooqVersion: String by project
 val springKafkaVersion: String by project
 val kafkaClientsVersion: String by project
-//val protobufVersion: String by project // Using JSON instead
-//val grpcVersion: String by project // Using JSON instead
+val protobufVersion: String by project
+val grpcVersion: String by project
 //val lombokVersion: String by project // Incompatible with Java 25
 val guavaVersion: String by project
 val commonsCodecVersion: String by project
@@ -29,6 +29,7 @@ plugins {
     id("org.springframework.boot") version "3.5.6"
     id("io.spring.dependency-management") version "1.1.7"
     id("nu.studer.jooq") version "9.0"
+    id("com.google.protobuf") version "0.9.4"
 }
 
 group = "com.contentagg"
@@ -42,8 +43,11 @@ java {
 // JOOQ source sets for generated code
 sourceSets {
     main {
+        proto {
+            srcDir("src/main/proto")
+        }
         java {
-            srcDirs("src/main/generated/jooq")
+            srcDirs("src/main/generated/jooq", "build/generated/source/proto/main/java")
         }
     }
 }
@@ -51,6 +55,7 @@ sourceSets {
 repositories {
     mavenCentral()
     maven { url = uri("https://jitpack.io") }
+    maven { url = uri("https://packages.confluent.io/maven/") }
 }
 
 dependencies {
@@ -71,6 +76,10 @@ dependencies {
     // Kafka
     implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
     implementation("org.apache.kafka:kafka-clients:${kafkaClientsVersion}")
+
+    // Protobuf
+    implementation("com.google.protobuf:protobuf-java:${protobufVersion}")
+    implementation("io.confluent:kafka-protobuf-serializer:7.5.1")
 
     // JSON Serialization (replacing Protobuf)
     implementation("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
@@ -115,6 +124,10 @@ dependencies {
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
     options.compilerArgs.add("-parameters")
+}
+
+tasks.withType<Copy> {
+    duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.INCLUDE
 }
 
 tasks.withType<Test> {
@@ -196,4 +209,21 @@ tasks.register("dbSetup") {
 
     dependsOn("update")           // 1. Apply migrations
     finalizedBy("generateJooq")   // 2. Generate jOOQ classes
+}
+
+// Protobuf configuration
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:${protobufVersion}"
+    }
+
+    generateProtoTasks {
+        all().forEach { task ->
+            task.builtins {
+                named("java") {
+                    option("lite")
+                }
+            }
+        }
+    }
 }

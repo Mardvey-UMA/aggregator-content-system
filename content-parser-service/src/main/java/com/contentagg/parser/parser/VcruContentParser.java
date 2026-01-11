@@ -28,7 +28,6 @@ public class VcruContentParser implements ContentParser {
 
     @Override
     public boolean supports(String sourceType) {
-        return sourceType.equals(SourceType.VCRU_NEWS.name()) ||
-               sourceType.equals(SourceType.VCRU_ARTICLE.name());
+        return sourceType.equals(SourceType.VCRU.name());
     }
 }

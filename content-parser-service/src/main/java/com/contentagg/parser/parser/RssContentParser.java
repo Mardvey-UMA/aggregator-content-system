@@ -84,7 +84,7 @@ public class RssContentParser implements ContentParser {
 
     @Override
     public boolean supports(String sourceType) {
-        return SourceType.RSS_FEED.name().equals(sourceType);
+        return SourceType.RSS.name().equals(sourceType);
     }
 
     /**
