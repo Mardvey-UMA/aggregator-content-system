@@ -1,7 +1,4 @@
 databaseChangeLog:
-  - logicalFilePath: changelog.yaml
-  - changeLogId: config-service
-    changes:
-      - includeAll:
-          path: migrations
-          relativeToChangelogFile: true
+  - includeAll:
+      path: migrations
+      relativeToChangelogFile: true

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # PostgreSQL для config-service
   config-db:
@@ -18,6 +16,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - contentagg-network
+
+  # Liquibase для config-service
+  config-liquibase:
+    image: liquibase/liquibase:latest
+    container_name: contentagg-config-liquibase
+    depends_on:
+      config-db:
+        condition: service_healthy
+    working_dir: /changelog
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        echo "Downloading PostgreSQL driver..." && \
+        wget -q -O /liquibase/internal/lib/postgresql.jar https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar && \
+        echo "Checking changelog files..." && \
+        ls -la && \
+        pwd && \
+        echo "Starting Liquibase..." && \
+        liquibase --classpath=/liquibase/internal/lib/postgresql.jar \
+          --url=jdbc:postgresql://config-db:5432/${CONFIG_DB_NAME} \
+          --username=${CONFIG_DB_USER} \
+          --password=${CONFIG_DB_PASSWORD} \
+          --changeLogFile=changelog.yaml \
+          update
+    volumes:
+      - ./config-service/src/main/resources/changelog:/changelog:ro
     networks:
       - contentagg-network
 
@@ -41,6 +68,35 @@ services:
     networks:
       - contentagg-network
 
+  # Liquibase для content-parser-service
+  parser-liquibase:
+    image: liquibase/liquibase:latest
+    container_name: contentagg-parser-liquibase
+    depends_on:
+      parser-db:
+        condition: service_healthy
+    working_dir: /changelog
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        echo "Downloading PostgreSQL driver..." && \
+        wget -q -O /liquibase/internal/lib/postgresql.jar https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar && \
+        echo "Checking changelog files..." && \
+        ls -la && \
+        pwd && \
+        echo "Starting Liquibase..." && \
+        liquibase --classpath=/liquibase/internal/lib/postgresql.jar \
+          --url=jdbc:postgresql://parser-db:5432/${PARSER_DB_NAME} \
+          --username=${PARSER_DB_USER} \
+          --password=${PARSER_DB_PASSWORD} \
+          --changeLogFile=changelog.yaml \
+          update
+    volumes:
+      - ./content-parser-service/src/main/resources/changelog:/changelog:ro
+    networks:
+      - contentagg-network
+
   # PostgreSQL для content-aggregator-service
   aggregator-db:
     image: postgres:16-alpine
@@ -58,6 +114,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - contentagg-network
+
+  # Liquibase для content-aggregator-service
+  aggregator-liquibase:
+    image: liquibase/liquibase:latest
+    container_name: contentagg-aggregator-liquibase
+    depends_on:
+      aggregator-db:
+        condition: service_healthy
+    working_dir: /changelog
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        echo "Downloading PostgreSQL driver..." && \
+        wget -q -O /liquibase/internal/lib/postgresql.jar https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar && \
+        echo "Checking changelog files..." && \
+        ls -la && \
+        pwd && \
+        echo "Starting Liquibase..." && \
+        liquibase --classpath=/liquibase/internal/lib/postgresql.jar \
+          --url=jdbc:postgresql://aggregator-db:5432/${AGGREGATOR_DB_NAME} \
+          --username=${AGGREGATOR_DB_USER} \
+          --password=${AGGREGATOR_DB_PASSWORD} \
+          --changeLogFile=changelog.yaml \
+          update
+    volumes:
+      - ./content-aggregator-service/src/main/resources/changelog:/changelog:ro
     networks:
       - contentagg-network
 
