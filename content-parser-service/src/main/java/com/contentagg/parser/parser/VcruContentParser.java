@@ -11,8 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Placeholder parser for VC.ru sources.
- * TODO: Implement actual VC.ru scraping logic.
  */
 @Component
 public class VcruContentParser implements ContentParser {

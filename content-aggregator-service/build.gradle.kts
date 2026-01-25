@@ -1,26 +1,22 @@
+import nu.studer.gradle.jooq.JooqEdition
+import org.jooq.meta.jaxb.ForcedType
+
 val javaVersion: String by project
 val postgresqlVersion: String by project
-val hikariVersion: String by project
-val liquibaseVersion: String by project
 val jooqVersion: String by project
-val springKafkaVersion: String by project
-val kafkaClientsVersion: String by project
 val jacksonVersion: String by project
-val hibernateValidatorVersion: String by project
 val guavaVersion: String by project
-val commonsCodecVersion: String by project
 val caffeineVersion: String by project
-val slf4jVersion: String by project
-val logbackVersion: String by project
 val micrometerVersion: String by project
 val springdocOpenapiVersion: String by project
-val testcontainersVersion: String by project
-val awaitilityVersion: String by project
+val springmockkVersion: String by project
+val protobufVersion: String by project
 
 plugins {
     java
-    id("org.springframework.boot") version "3.5.6"
+    id("org.springframework.boot") version "4.0.1"
     id("io.spring.dependency-management") version "1.1.7"
+    id("com.google.protobuf") version "0.9.4"
     id("nu.studer.jooq") version "9.0"
 }
 
@@ -32,7 +28,6 @@ java {
     targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
 
-// JOOQ source sets for generated code
 sourceSets {
     main {
         java {
@@ -43,46 +38,47 @@ sourceSets {
 
 repositories {
     mavenCentral()
+    maven { url = uri("https://jitpack.io") }
+    maven { url = uri("https://packages.confluent.io/maven/") }
 }
 
 dependencies {
+
+    // jooq
+    implementation("org.jooq:jooq"){
+        version{
+            strictly(jooqVersion)
+        }
+    }
+
+    configurations.all {
+        exclude(group = "org.springframework.boot", module = "spring-boot-starter-logging")
+    }
+
     // Spring Boot Starters
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.springframework.boot:spring-boot-starter-jooq")
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-log4j2")
     implementation("org.springframework.boot:spring-boot-starter-cache")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
-    implementation("org.springframework.data:spring-data-commons")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-kafka")
+    implementation("org.springframework.boot:spring-boot-starter-liquibase")
+    implementation("org.springframework.boot:spring-boot-starter-webclient")
 
-    // Database
-    implementation("org.postgresql:postgresql:${postgresqlVersion}")
-    implementation("com.zaxxer:HikariCP:${hikariVersion}")
-    implementation("org.liquibase:liquibase-core:${liquibaseVersion}")
-    implementation("org.jooq:jooq:${jooqVersion}")
-
-    // Kafka
-    implementation("org.springframework.kafka:spring-kafka:${springKafkaVersion}")
-    implementation("org.apache.kafka:kafka-clients:${kafkaClientsVersion}")
-
-    // Serialization (JSON instead of Protobuf)
+    // Serialization
     implementation("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}")
 
-    // Validation
-    implementation("org.hibernate.validator:hibernate-validator:${hibernateValidatorVersion}")
+    // Protobuf
+    implementation("com.google.protobuf:protobuf-java:${protobufVersion}")
+    implementation("io.confluent:kafka-protobuf-serializer:7.5.1")
 
     // Utilities
-    // Lombok removed - not used and incompatible with Java 25
-    // compileOnly("org.projectlombok:lombok:${lombokVersion}")
-    // annotationProcessor("org.projectlombok:lombok:${lombokVersion}")
     implementation("com.google.guava:guava:${guavaVersion}")
-    implementation("commons-codec:commons-codec:${commonsCodecVersion}")
     implementation("com.github.ben-manes.caffeine:caffeine:${caffeineVersion}")
-
-    // Logging
-    implementation("org.slf4j:slf4j-api:${slf4jVersion}")
-    implementation("ch.qos.logback:logback-classic:${logbackVersion}")
-
+    
     // Observability
     implementation("io.micrometer:micrometer-core:${micrometerVersion}")
     implementation("io.micrometer:micrometer-registry-prometheus:${micrometerVersion}")
@@ -90,16 +86,30 @@ dependencies {
     // Documentation
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocOpenapiVersion}")
 
+    // other
+    runtimeOnly("org.postgresql:postgresql:${postgresqlVersion}")
+    jooqGenerator("org.postgresql:postgresql:${postgresqlVersion}")
+
+    // mockk
+    testImplementation("com.ninja-squad:springmockk:${springmockkVersion}")
+
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation("org.springframework.kafka:spring-kafka-test")
-    testImplementation("com.h2database:h2:2.2.224")
-    testImplementation("org.jooq:jooq-codegen:${jooqVersion}")
-    testImplementation("org.testcontainers:postgresql:${testcontainersVersion}")
-    testImplementation("org.testcontainers:kafka:${testcontainersVersion}")
-    testImplementation("org.awaitility:awaitility:${awaitilityVersion}")
-}
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+    testImplementation("org.springframework.kafka:spring-kafka-test") {
+        exclude("logback-core")
+        exclude("logback-classic")
+    }
+    testImplementation(platform("org.testcontainers:testcontainers-bom:2.0.3"))
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    testImplementation("org.testcontainers:testcontainers-mockserver")
+    testImplementation("org.testcontainers:testcontainers-kafka")
+    testImplementation("org.testcontainers:testcontainers-localstack")
+    testImplementation("org.mock-server:mockserver-netty-no-dependencies:5.15.0")
 
+}
 
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
@@ -110,17 +120,13 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
-    enabled = true
-}
-
 tasks.named<Jar>("jar") {
     enabled = false
 }
 
-// jOOQ Codegen Configuration
 jooq {
-    version.set("3.19.26")
+    version.set(jooqVersion)
+    edition.set(JooqEdition.OSS)
 
     configurations {
         create("main") {
@@ -130,28 +136,43 @@ jooq {
                 logging = org.jooq.meta.jaxb.Logging.WARN
 
                 jdbc.apply {
-                    url = "jdbc:postgresql://localhost:5434/aggregator_service_db"
+                    driver = "org.postgresql.Driver"
+                    url = "jdbc:postgresql://localhost:5433/content_agg_service_db"
                     user = "postgres"
                     password = "postgres"
                 }
 
                 generator.apply {
+                    name = "org.jooq.codegen.JavaGenerator"
+
                     database.apply {
                         name = "org.jooq.meta.postgres.PostgresDatabase"
                         inputSchema = "public"
-                        includes = ".*"
+                        recordTimestampFields = "date_last_change"
+                        excludes = "databasechangelog|databasechangeloglock"
+
+                        forcedTypes = listOf(
+                            ForcedType().apply {
+                                userType = "java.util.Map<java.lang.String, java.lang.String>"
+                                converter = "com.contentagg.aggregator.utils.jooq.JsonbToMapConverter"
+                                includeExpression = ".*"
+                                includeTypes = "JSONB?"
+                            }
+                        )
                     }
 
                     generate.apply {
-                        isJavaTimeTypes = true
-                        isPojos = true
-                        isDaos = false
-                        isFluentSetters = true
+                        isDaos = true
+                        isRecordsImplementingRecordN = true
                     }
 
                     target.apply {
                         packageName = "com.contentagg.aggregator.db"
-                        directory = "src/main/generated/jooq"
+                        directory = "src/generated/java"
+                    }
+
+                    strategy.apply {
+                        name = "org.jooq.codegen.DefaultGeneratorStrategy"
                     }
                 }
             }
@@ -159,30 +180,18 @@ jooq {
     }
 }
 
-dependencies {
-    jooqGenerator("org.postgresql:postgresql:${postgresqlVersion}")
-}
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:${protobufVersion}"
+    }
 
-// Apply Liquibase migrations task
-tasks.register<JavaExec>("update") {
-    group = "database"
-    description = "Apply Liquibase migrations"
-
-    mainClass.set("liquibase.integration.commandline.Main")
-    classpath = sourceSets["main"].runtimeClasspath
-    args = listOf(
-        "--url=jdbc:postgresql://localhost:5434/aggregator_service_db",
-        "--username=postgres",
-        "--password=postgres",
-        "update"
-    )
-}
-
-// Task for migrations + jOOQ generation
-tasks.register("dbSetup") {
-    group = "database"
-    description = "Apply Liquibase migrations and generate jOOQ classes"
-
-    dependsOn("update")           // 1. Apply migrations
-    finalizedBy("generateJooq")   // 2. Generate jOOQ classes
+    generateProtoTasks {
+        all().forEach { task ->
+            task.builtins {
+                named("java") {
+                    option("lite")
+                }
+            }
+        }
+    }
 }

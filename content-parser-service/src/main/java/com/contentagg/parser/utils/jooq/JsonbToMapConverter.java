@@ -1,4 +1,4 @@
-package com.contentagg.aggregator.utils.jooq;
+package com.contentagg.parser.utils.jooq;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
