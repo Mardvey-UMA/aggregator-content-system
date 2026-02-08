@@ -1,15 +1,6 @@
 package com.contentagg.aggregator.repository;
 
-import com.contentagg.aggregator.db.tables.AggregatedContent;
-import com.contentagg.aggregator.db.tables.records.AggregatedContentRecord;
-import com.contentagg.aggregator.enums.SourceType;
-import org.jooq.DSLContext;
-import org.jooq.Result;
-import org.jooq.impl.DSL;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Repository;
+import static com.contentagg.aggregator.db.tables.AggregatedContent.AGGREGATED_CONTENT;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -18,7 +9,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static com.contentagg.aggregator.db.tables.AggregatedContent.AGGREGATED_CONTENT;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
+import org.springdoc.core.converters.models.Pageable;
+import org.springframework.stereotype.Repository;
+
+import com.contentagg.aggregator.db.tables.records.AggregatedContentRecord;
+import com.contentagg.aggregator.enums.SourceType;
+import com.google.api.Page;
 
 /**
  * jOOQ repository for AggregatedContent entity.

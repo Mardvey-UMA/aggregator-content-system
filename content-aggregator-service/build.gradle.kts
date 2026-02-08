@@ -4,11 +4,8 @@ import org.jooq.meta.jaxb.ForcedType
 val javaVersion: String by project
 val postgresqlVersion: String by project
 val jooqVersion: String by project
-val jacksonVersion: String by project
 val guavaVersion: String by project
 val caffeineVersion: String by project
-val micrometerVersion: String by project
-val springdocOpenapiVersion: String by project
 val springmockkVersion: String by project
 val protobufVersion: String by project
 
@@ -58,7 +55,7 @@ dependencies {
     // Spring Boot Starters
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jooq")
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-log4j2")
     implementation("org.springframework.boot:spring-boot-starter-cache")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
@@ -67,9 +64,11 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-liquibase")
     implementation("org.springframework.boot:spring-boot-starter-webclient")
 
-    // Serialization
-    implementation("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}")
+    // Production-ready Starters (новые в Spring Boot 4.0)
+    implementation("org.springframework.boot:spring-boot-starter-micrometer-metrics")
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
+
+    // Serialization - Jackson 3 управляется Spring Boot 4.0 автоматически
 
     // Protobuf
     implementation("com.google.protobuf:protobuf-java:${protobufVersion}")
@@ -78,29 +77,32 @@ dependencies {
     // Utilities
     implementation("com.google.guava:guava:${guavaVersion}")
     implementation("com.github.ben-manes.caffeine:caffeine:${caffeineVersion}")
-    
-    // Observability
-    implementation("io.micrometer:micrometer-core:${micrometerVersion}")
-    implementation("io.micrometer:micrometer-registry-prometheus:${micrometerVersion}")
 
-    // Documentation
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocOpenapiVersion}")
+    // Documentation - Springdoc OpenAPI 3.x для Spring Boot 4.0
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0")
 
     // other
     runtimeOnly("org.postgresql:postgresql:${postgresqlVersion}")
     jooqGenerator("org.postgresql:postgresql:${postgresqlVersion}")
 
-    // mockk
-    testImplementation("com.ninja-squad:springmockk:${springmockkVersion}")
-
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
-    testImplementation("org.springframework.kafka:spring-kafka-test") {
-        exclude("logback-core")
-        exclude("logback-classic")
-    }
+    testImplementation("org.springframework.boot:spring-boot-starter-jooq-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-kafka-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-cache-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-quartz-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-liquibase-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webclient-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-micrometer-metrics-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
+
+    // mockk
+    testImplementation("com.ninja-squad:springmockk:${springmockkVersion}")
+
+    // Testcontainers
     testImplementation(platform("org.testcontainers:testcontainers-bom:2.0.3"))
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
@@ -137,7 +139,7 @@ jooq {
 
                 jdbc.apply {
                     driver = "org.postgresql.Driver"
-                    url = "jdbc:postgresql://localhost:5433/content_agg_service_db"
+                    url = "jdbc:postgresql://localhost:5432/content_agg_db"
                     user = "postgres"
                     password = "postgres"
                 }
@@ -147,7 +149,7 @@ jooq {
 
                     database.apply {
                         name = "org.jooq.meta.postgres.PostgresDatabase"
-                        inputSchema = "public"
+                        inputSchema = "aggregator"
                         recordTimestampFields = "date_last_change"
                         excludes = "databasechangelog|databasechangeloglock"
 

@@ -2,9 +2,9 @@ spring:
   application:
     name: content-aggregator-service
   datasource:
-    url: ${AGGREGATOR_DB_URL}
-    username: ${AGGREGATOR_DB_USER}
-    password: ${AGGREGATOR_DB_PASSWORD}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/content_agg_db}?currentSchema=aggregator
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
@@ -12,9 +12,11 @@ spring:
       connection-timeout: ${DB_CONNECTION_TIMEOUT:10000}
       idle-timeout: ${DB_IDLE_TIMEOUT:300000}
       max-lifetime: ${DB_MAX_LIFETIME:900000}
+      schema: aggregator
   liquibase:
     enabled: true
     change-log: classpath:changelog/changelog.yaml
+    default-schema: aggregator
     contexts: ${LIQUIBASE_CONTEXTS:production}
   cache:
     type: caffeine

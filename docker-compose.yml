@@ -1,30 +1,30 @@
 services:
-  # PostgreSQL для config-service
-  config-db:
+  postgres:
     image: postgres:16-alpine
-    container_name: contentagg-config-db
+    container_name: contentagg-postgres
     environment:
-      POSTGRES_DB: ${CONFIG_DB_NAME}
-      POSTGRES_USER: ${CONFIG_DB_USER}
-      POSTGRES_PASSWORD: ${CONFIG_DB_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-content_agg_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "${CONFIG_DB_PORT}:5432"
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
-      - config-db-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-schemas.sh:/docker-entrypoint-initdb.d/init-schemas.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${CONFIG_DB_USER}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres}']
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - contentagg-network
 
-  # Liquibase для config-service
+  # Liquibase для config-service (схема config)
   config-liquibase:
     image: liquibase/liquibase:latest
     container_name: contentagg-config-liquibase
     depends_on:
-      config-db:
+      postgres:
         condition: service_healthy
     working_dir: /changelog
     entrypoint:
@@ -33,14 +33,12 @@ services:
       - |
         echo "Downloading PostgreSQL driver..." && \
         wget -q -O /liquibase/internal/lib/postgresql.jar https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar && \
-        echo "Checking changelog files..." && \
-        ls -la && \
-        pwd && \
-        echo "Starting Liquibase..." && \
+        echo "Applying migrations for config schema..." && \
         liquibase --classpath=/liquibase/internal/lib/postgresql.jar \
-          --url=jdbc:postgresql://config-db:5432/${CONFIG_DB_NAME} \
-          --username=${CONFIG_DB_USER} \
-          --password=${CONFIG_DB_PASSWORD} \
+          --url=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-content_agg_db} \
+          --username=${POSTGRES_USER:-postgres} \
+          --password=${POSTGRES_PASSWORD:-postgres} \
+          --defaultSchemaName=config \
           --changeLogFile=changelog.yaml \
           update
     volumes:
@@ -48,32 +46,12 @@ services:
     networks:
       - contentagg-network
 
-  # PostgreSQL для content-parser-service
-  parser-db:
-    image: postgres:16-alpine
-    container_name: contentagg-parser-db
-    environment:
-      POSTGRES_DB: ${PARSER_DB_NAME}
-      POSTGRES_USER: ${PARSER_DB_USER}
-      POSTGRES_PASSWORD: ${PARSER_DB_PASSWORD}
-    ports:
-      - "${PARSER_DB_PORT}:5432"
-    volumes:
-      - parser-db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PARSER_DB_USER}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - contentagg-network
-
-  # Liquibase для content-parser-service
+  # Liquibase для content-parser-service (схема parser)
   parser-liquibase:
     image: liquibase/liquibase:latest
     container_name: contentagg-parser-liquibase
     depends_on:
-      parser-db:
+      postgres:
         condition: service_healthy
     working_dir: /changelog
     entrypoint:
@@ -82,14 +60,12 @@ services:
       - |
         echo "Downloading PostgreSQL driver..." && \
         wget -q -O /liquibase/internal/lib/postgresql.jar https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar && \
-        echo "Checking changelog files..." && \
-        ls -la && \
-        pwd && \
-        echo "Starting Liquibase..." && \
+        echo "Applying migrations for parser schema..." && \
         liquibase --classpath=/liquibase/internal/lib/postgresql.jar \
-          --url=jdbc:postgresql://parser-db:5432/${PARSER_DB_NAME} \
-          --username=${PARSER_DB_USER} \
-          --password=${PARSER_DB_PASSWORD} \
+          --url=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-content_agg_db} \
+          --username=${POSTGRES_USER:-postgres} \
+          --password=${POSTGRES_PASSWORD:-postgres} \
+          --defaultSchemaName=parser \
           --changeLogFile=changelog.yaml \
           update
     volumes:
@@ -97,32 +73,12 @@ services:
     networks:
       - contentagg-network
 
-  # PostgreSQL для content-aggregator-service
-  aggregator-db:
-    image: postgres:16-alpine
-    container_name: contentagg-aggregator-db
-    environment:
-      POSTGRES_DB: ${AGGREGATOR_DB_NAME}
-      POSTGRES_USER: ${AGGREGATOR_DB_USER}
-      POSTGRES_PASSWORD: ${AGGREGATOR_DB_PASSWORD}
-    ports:
-      - "${AGGREGATOR_DB_PORT}:5432"
-    volumes:
-      - aggregator-db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${AGGREGATOR_DB_USER}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - contentagg-network
-
-  # Liquibase для content-aggregator-service
+  # Liquibase для content-aggregator-service (схема aggregator)
   aggregator-liquibase:
     image: liquibase/liquibase:latest
     container_name: contentagg-aggregator-liquibase
     depends_on:
-      aggregator-db:
+      postgres:
         condition: service_healthy
     working_dir: /changelog
     entrypoint:
@@ -131,14 +87,12 @@ services:
       - |
         echo "Downloading PostgreSQL driver..." && \
         wget -q -O /liquibase/internal/lib/postgresql.jar https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar && \
-        echo "Checking changelog files..." && \
-        ls -la && \
-        pwd && \
-        echo "Starting Liquibase..." && \
+        echo "Applying migrations for aggregator schema..." && \
         liquibase --classpath=/liquibase/internal/lib/postgresql.jar \
-          --url=jdbc:postgresql://aggregator-db:5432/${AGGREGATOR_DB_NAME} \
-          --username=${AGGREGATOR_DB_USER} \
-          --password=${AGGREGATOR_DB_PASSWORD} \
+          --url=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-content_agg_db} \
+          --username=${POSTGRES_USER:-postgres} \
+          --password=${POSTGRES_PASSWORD:-postgres} \
+          --defaultSchemaName=aggregator \
           --changeLogFile=changelog.yaml \
           update
     volumes:
@@ -154,7 +108,7 @@ services:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
     ports:
-      - "2181:2181"
+      - '2181:2181'
     networks:
       - contentagg-network
 
@@ -164,8 +118,8 @@ services:
     depends_on:
       - zookeeper
     ports:
-      - "9092:9092"
-      - "29092:29092"
+      - '9092:9092'
+      - '29092:29092'
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
@@ -173,7 +127,7 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
     networks:
       - contentagg-network
 
@@ -183,22 +137,18 @@ services:
     container_name: contentagg-minio
     command: server /data --console-address ":9001"
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - '9000:9000'
+      - '9001:9001'
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     volumes:
       - minio-data:/data
     networks:
       - contentagg-network
 
 volumes:
-  config-db-data:
-    driver: local
-  parser-db-data:
-    driver: local
-  aggregator-db-data:
+  postgres-data:
     driver: local
   minio-data:
     driver: local
