@@ -9,7 +9,7 @@ import com.contentagg.parser.db.tables.RawContent;
 
 
 /**
- * Convenience access to all tables in public.
+ * Convenience access to all tables in parser.
  */
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class Tables {

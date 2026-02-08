@@ -76,183 +76,171 @@ public class ParserTasks implements Serializable {
     }
 
     /**
-     * Getter for <code>public.parser_tasks.id</code>.
+     * Getter for <code>parser.parser_tasks.id</code>.
      */
     public UUID getId() {
         return this.id;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.id</code>.
+     * Setter for <code>parser.parser_tasks.id</code>.
      */
-    public ParserTasks setId(UUID id) {
+    public void setId(UUID id) {
         this.id = id;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.source_id</code>.
+     * Getter for <code>parser.parser_tasks.source_id</code>.
      */
     public UUID getSourceId() {
         return this.sourceId;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.source_id</code>.
+     * Setter for <code>parser.parser_tasks.source_id</code>.
      */
-    public ParserTasks setSourceId(UUID sourceId) {
+    public void setSourceId(UUID sourceId) {
         this.sourceId = sourceId;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.source_type</code>.
+     * Getter for <code>parser.parser_tasks.source_type</code>.
      */
     public String getSourceType() {
         return this.sourceType;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.source_type</code>.
+     * Setter for <code>parser.parser_tasks.source_type</code>.
      */
-    public ParserTasks setSourceType(String sourceType) {
+    public void setSourceType(String sourceType) {
         this.sourceType = sourceType;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.task_type</code>.
+     * Getter for <code>parser.parser_tasks.task_type</code>.
      */
     public String getTaskType() {
         return this.taskType;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.task_type</code>.
+     * Setter for <code>parser.parser_tasks.task_type</code>.
      */
-    public ParserTasks setTaskType(String taskType) {
+    public void setTaskType(String taskType) {
         this.taskType = taskType;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.status</code>.
+     * Getter for <code>parser.parser_tasks.status</code>.
      */
     public String getStatus() {
         return this.status;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.status</code>.
+     * Setter for <code>parser.parser_tasks.status</code>.
      */
-    public ParserTasks setStatus(String status) {
+    public void setStatus(String status) {
         this.status = status;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.scheduled_at</code>.
+     * Getter for <code>parser.parser_tasks.scheduled_at</code>.
      */
     public LocalDateTime getScheduledAt() {
         return this.scheduledAt;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.scheduled_at</code>.
+     * Setter for <code>parser.parser_tasks.scheduled_at</code>.
      */
-    public ParserTasks setScheduledAt(LocalDateTime scheduledAt) {
+    public void setScheduledAt(LocalDateTime scheduledAt) {
         this.scheduledAt = scheduledAt;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.started_at</code>.
+     * Getter for <code>parser.parser_tasks.started_at</code>.
      */
     public LocalDateTime getStartedAt() {
         return this.startedAt;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.started_at</code>.
+     * Setter for <code>parser.parser_tasks.started_at</code>.
      */
-    public ParserTasks setStartedAt(LocalDateTime startedAt) {
+    public void setStartedAt(LocalDateTime startedAt) {
         this.startedAt = startedAt;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.completed_at</code>.
+     * Getter for <code>parser.parser_tasks.completed_at</code>.
      */
     public LocalDateTime getCompletedAt() {
         return this.completedAt;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.completed_at</code>.
+     * Setter for <code>parser.parser_tasks.completed_at</code>.
      */
-    public ParserTasks setCompletedAt(LocalDateTime completedAt) {
+    public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.error_message</code>.
+     * Getter for <code>parser.parser_tasks.error_message</code>.
      */
     public String getErrorMessage() {
         return this.errorMessage;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.error_message</code>.
+     * Setter for <code>parser.parser_tasks.error_message</code>.
      */
-    public ParserTasks setErrorMessage(String errorMessage) {
+    public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.retry_count</code>.
+     * Getter for <code>parser.parser_tasks.retry_count</code>.
      */
     public Integer getRetryCount() {
         return this.retryCount;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.retry_count</code>.
+     * Setter for <code>parser.parser_tasks.retry_count</code>.
      */
-    public ParserTasks setRetryCount(Integer retryCount) {
+    public void setRetryCount(Integer retryCount) {
         this.retryCount = retryCount;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.created_at</code>.
+     * Getter for <code>parser.parser_tasks.created_at</code>.
      */
     public LocalDateTime getCreatedAt() {
         return this.createdAt;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.created_at</code>.
+     * Setter for <code>parser.parser_tasks.created_at</code>.
      */
-    public ParserTasks setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-        return this;
     }
 
     /**
-     * Getter for <code>public.parser_tasks.updated_at</code>.
+     * Getter for <code>parser.parser_tasks.updated_at</code>.
      */
     public LocalDateTime getUpdatedAt() {
         return this.updatedAt;
     }
 
     /**
-     * Setter for <code>public.parser_tasks.updated_at</code>.
+     * Setter for <code>parser.parser_tasks.updated_at</code>.
      */
-    public ParserTasks setUpdatedAt(LocalDateTime updatedAt) {
+    public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
-        return this;
     }
 
     @Override

@@ -1,10 +1,10 @@
 package com.contentagg.parser.dto;
 
-import com.contentagg.parser.enums.SourceType;
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import java.time.Instant;
 import java.util.Map;
+
+import com.contentagg.parser.enums.SourceType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Kafka event for parsed content.

@@ -3,26 +3,13 @@ import org.jooq.meta.jaxb.ForcedType
 
 val javaVersion: String by project
 val postgresqlVersion: String by project
-
 val jooqVersion: String by project
-
 val apacheHttpClient5Version: String by project
 val protobufVersion: String by project
 val grpcVersion: String by project
-
 val redissonVersion: String by project
-
-
 val guavaVersion: String by project
-
 val caffeineVersion: String by project
-
-val micrometerVersion: String by project
-val springdocOpenapiVersion: String by project
-
-
-val jacksonVersion: String by project
-
 val okhttpVersion: String by project
 val jsoupVersion: String by project
 val romeVersion: String by project
@@ -64,7 +51,7 @@ repositories {
 
 dependencies {
     // Spring Boot Starters
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
@@ -80,6 +67,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.redisson:redisson-spring-boot-starter:${redissonVersion}")
 
+    // Production-ready Starters (новые в Spring Boot 4.0)
+    implementation("org.springframework.boot:spring-boot-starter-micrometer-metrics")
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
+
     // HTTP Clients
     implementation("org.apache.httpcomponents.client5:httpclient5:${apacheHttpClient5Version}")
 
@@ -87,9 +78,9 @@ dependencies {
     implementation("com.google.protobuf:protobuf-java:${protobufVersion}")
     implementation("io.confluent:kafka-protobuf-serializer:7.5.1")
 
-    // JSON Serialization
-    implementation("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}")
+    // other
+    runtimeOnly("org.postgresql:postgresql:${postgresqlVersion}")
+    jooqGenerator("org.postgresql:postgresql:${postgresqlVersion}")
 
     // HTTP Clients
     implementation("com.squareup.okhttp3:okhttp:${okhttpVersion}")
@@ -107,11 +98,20 @@ dependencies {
     // Testing
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webflux-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
-    testImplementation("org.springframework.kafka:spring-kafka-test") {
-        exclude("logback-core")
-        exclude("logback-classic")
-    }
+    testImplementation("org.springframework.boot:spring-boot-starter-jooq-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-kafka-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-cache-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-quartz-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-liquibase-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webclient-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-data-redis-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-micrometer-metrics-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
+
+    // Testcontainers
     testImplementation(platform("org.testcontainers:testcontainers-bom:2.0.3"))
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
@@ -155,7 +155,7 @@ jooq {
 
                 jdbc.apply {
                     driver = "org.postgresql.Driver"
-                    url = "jdbc:postgresql://localhost:5433/content_agg_parser_db"
+                    url = "jdbc:postgresql://localhost:5432/content_agg_db"
                     user = "postgres"
                     password = "postgres"
                 }
@@ -165,7 +165,7 @@ jooq {
 
                     database.apply {
                         name = "org.jooq.meta.postgres.PostgresDatabase"
-                        inputSchema = "public"
+                        inputSchema = "parser"
                         recordTimestampFields = "date_last_change"
                         excludes = "databasechangelog|databasechangeloglock"
 

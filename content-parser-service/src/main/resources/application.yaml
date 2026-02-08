@@ -3,9 +3,9 @@ spring:
     name: content-parser-service
 
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:content_parser_db}
-    username: ${POSTGRES_USER:postgres}
-    password: ${POSTGRES_PASSWORD:postgres}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/content_agg_db}?currentSchema=parser
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
@@ -13,10 +13,12 @@ spring:
       connection-timeout: ${DB_CONNECTION_TIMEOUT:10000}
       idle-timeout: ${DB_IDLE_TIMEOUT:300000}
       max-lifetime: ${DB_MAX_LIFETIME:900000}
+      schema: parser
 
   liquibase:
     enabled: true
     change-log: classpath:changelog/changelog.yaml
+    default-schema: parser
     contexts: ${LIQUIBASE_CONTEXTS:production}
 
   kafka:

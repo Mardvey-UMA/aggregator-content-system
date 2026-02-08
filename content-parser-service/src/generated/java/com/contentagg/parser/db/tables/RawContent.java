@@ -6,26 +6,32 @@ package com.contentagg.parser.db.tables;
 
 import com.contentagg.parser.db.Indexes;
 import com.contentagg.parser.db.Keys;
-import com.contentagg.parser.db.Public;
+import com.contentagg.parser.db.Parser;
 import com.contentagg.parser.db.tables.records.RawContentRecord;
+import com.contentagg.parser.utils.jooq.JsonbToMapConverter;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
+import org.jooq.Function14;
 import org.jooq.Index;
-import org.jooq.JSONB;
 import org.jooq.Name;
 import org.jooq.PlainSQL;
 import org.jooq.QueryPart;
+import org.jooq.Records;
+import org.jooq.Row14;
 import org.jooq.SQL;
 import org.jooq.Schema;
 import org.jooq.Select;
+import org.jooq.SelectField;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
@@ -46,7 +52,7 @@ public class RawContent extends TableImpl<RawContentRecord> {
     private static final long serialVersionUID = 1L;
 
     /**
-     * The reference instance of <code>public.raw_content</code>
+     * The reference instance of <code>parser.raw_content</code>
      */
     public static final RawContent RAW_CONTENT = new RawContent();
 
@@ -59,77 +65,77 @@ public class RawContent extends TableImpl<RawContentRecord> {
     }
 
     /**
-     * The column <code>public.raw_content.id</code>.
+     * The column <code>parser.raw_content.id</code>.
      */
     public final TableField<RawContentRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
-     * The column <code>public.raw_content.content_hash</code>. SHA-256 hash for
+     * The column <code>parser.raw_content.content_hash</code>. SHA-256 hash for
      * deduplication
      */
     public final TableField<RawContentRecord, String> CONTENT_HASH = createField(DSL.name("content_hash"), SQLDataType.VARCHAR(64).nullable(false), this, "SHA-256 hash for deduplication");
 
     /**
-     * The column <code>public.raw_content.source_id</code>.
+     * The column <code>parser.raw_content.source_id</code>.
      */
     public final TableField<RawContentRecord, UUID> SOURCE_ID = createField(DSL.name("source_id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
-     * The column <code>public.raw_content.source_type</code>.
+     * The column <code>parser.raw_content.source_type</code>.
      */
     public final TableField<RawContentRecord, String> SOURCE_TYPE = createField(DSL.name("source_type"), SQLDataType.VARCHAR(50).nullable(false), this, "");
 
     /**
-     * The column <code>public.raw_content.raw_data</code>. Original data from
+     * The column <code>parser.raw_content.raw_data</code>. Original data from
      * source in JSON format
      */
-    public final TableField<RawContentRecord, JSONB> RAW_DATA = createField(DSL.name("raw_data"), SQLDataType.JSONB.nullable(false), this, "Original data from source in JSON format");
+    public final TableField<RawContentRecord, Map<java.lang.String, java.lang.String>> RAW_DATA = createField(DSL.name("raw_data"), SQLDataType.JSONB.nullable(false), this, "Original data from source in JSON format", new JsonbToMapConverter());
 
     /**
-     * The column <code>public.raw_content.raw_media</code>. Original media URLs
+     * The column <code>parser.raw_content.raw_media</code>. Original media URLs
      * from source
      */
-    public final TableField<RawContentRecord, JSONB> RAW_MEDIA = createField(DSL.name("raw_media"), SQLDataType.JSONB, this, "Original media URLs from source");
+    public final TableField<RawContentRecord, Map<java.lang.String, java.lang.String>> RAW_MEDIA = createField(DSL.name("raw_media"), SQLDataType.JSONB, this, "Original media URLs from source", new JsonbToMapConverter());
 
     /**
-     * The column <code>public.raw_content.downloaded_media</code>. S3 paths
+     * The column <code>parser.raw_content.downloaded_media</code>. S3 paths
      * after media download
      */
-    public final TableField<RawContentRecord, JSONB> DOWNLOADED_MEDIA = createField(DSL.name("downloaded_media"), SQLDataType.JSONB, this, "S3 paths after media download");
+    public final TableField<RawContentRecord, Map<java.lang.String, java.lang.String>> DOWNLOADED_MEDIA = createField(DSL.name("downloaded_media"), SQLDataType.JSONB, this, "S3 paths after media download", new JsonbToMapConverter());
 
     /**
-     * The column <code>public.raw_content.processing_status</code>. PENDING,
+     * The column <code>parser.raw_content.processing_status</code>. PENDING,
      * PROCESSING, COMPLETED, FAILED, SKIPPED
      */
     public final TableField<RawContentRecord, String> PROCESSING_STATUS = createField(DSL.name("processing_status"), SQLDataType.VARCHAR(50).defaultValue(DSL.field(DSL.raw("'PENDING'::character varying"), SQLDataType.VARCHAR)), this, "PENDING, PROCESSING, COMPLETED, FAILED, SKIPPED");
 
     /**
-     * The column <code>public.raw_content.received_at</code>.
+     * The column <code>parser.raw_content.received_at</code>.
      */
     public final TableField<RawContentRecord, LocalDateTime> RECEIVED_AT = createField(DSL.name("received_at"), SQLDataType.LOCALDATETIME(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.LOCALDATETIME)), this, "");
 
     /**
-     * The column <code>public.raw_content.processed_at</code>.
+     * The column <code>parser.raw_content.processed_at</code>.
      */
     public final TableField<RawContentRecord, LocalDateTime> PROCESSED_AT = createField(DSL.name("processed_at"), SQLDataType.LOCALDATETIME(6), this, "");
 
     /**
-     * The column <code>public.raw_content.error_message</code>.
+     * The column <code>parser.raw_content.error_message</code>.
      */
     public final TableField<RawContentRecord, String> ERROR_MESSAGE = createField(DSL.name("error_message"), SQLDataType.CLOB, this, "");
 
     /**
-     * The column <code>public.raw_content.retry_count</code>.
+     * The column <code>parser.raw_content.retry_count</code>.
      */
     public final TableField<RawContentRecord, Integer> RETRY_COUNT = createField(DSL.name("retry_count"), SQLDataType.INTEGER.defaultValue(DSL.field(DSL.raw("0"), SQLDataType.INTEGER)), this, "");
 
     /**
-     * The column <code>public.raw_content.created_at</code>.
+     * The column <code>parser.raw_content.created_at</code>.
      */
     public final TableField<RawContentRecord, LocalDateTime> CREATED_AT = createField(DSL.name("created_at"), SQLDataType.LOCALDATETIME(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.LOCALDATETIME)), this, "");
 
     /**
-     * The column <code>public.raw_content.updated_at</code>.
+     * The column <code>parser.raw_content.updated_at</code>.
      */
     public final TableField<RawContentRecord, LocalDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.LOCALDATETIME(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.LOCALDATETIME)), this, "");
 
@@ -142,21 +148,21 @@ public class RawContent extends TableImpl<RawContentRecord> {
     }
 
     /**
-     * Create an aliased <code>public.raw_content</code> table reference
+     * Create an aliased <code>parser.raw_content</code> table reference
      */
     public RawContent(String alias) {
         this(DSL.name(alias), RAW_CONTENT);
     }
 
     /**
-     * Create an aliased <code>public.raw_content</code> table reference
+     * Create an aliased <code>parser.raw_content</code> table reference
      */
     public RawContent(Name alias) {
         this(alias, RAW_CONTENT);
     }
 
     /**
-     * Create a <code>public.raw_content</code> table reference
+     * Create a <code>parser.raw_content</code> table reference
      */
     public RawContent() {
         this(DSL.name("raw_content"), null);
@@ -164,7 +170,7 @@ public class RawContent extends TableImpl<RawContentRecord> {
 
     @Override
     public Schema getSchema() {
-        return aliased() ? null : Public.PUBLIC;
+        return aliased() ? null : Parser.PARSER;
     }
 
     @Override
@@ -310,5 +316,29 @@ public class RawContent extends TableImpl<RawContentRecord> {
     @Override
     public RawContent whereNotExists(Select<?> select) {
         return where(DSL.notExists(select));
+    }
+
+    // -------------------------------------------------------------------------
+    // Row14 type methods
+    // -------------------------------------------------------------------------
+
+    @Override
+    public Row14<UUID, String, UUID, String, Map<java.lang.String, java.lang.String>, Map<java.lang.String, java.lang.String>, Map<java.lang.String, java.lang.String>, String, LocalDateTime, LocalDateTime, String, Integer, LocalDateTime, LocalDateTime> fieldsRow() {
+        return (Row14) super.fieldsRow();
+    }
+
+    /**
+     * Convenience mapping calling {@link SelectField#convertFrom(Function)}.
+     */
+    public <U> SelectField<U> mapping(Function14<? super UUID, ? super String, ? super UUID, ? super String, ? super Map<java.lang.String, java.lang.String>, ? super Map<java.lang.String, java.lang.String>, ? super Map<java.lang.String, java.lang.String>, ? super String, ? super LocalDateTime, ? super LocalDateTime, ? super String, ? super Integer, ? super LocalDateTime, ? super LocalDateTime, ? extends U> from) {
+        return convertFrom(Records.mapping(from));
+    }
+
+    /**
+     * Convenience mapping calling {@link SelectField#convertFrom(Class,
+     * Function)}.
+     */
+    public <U> SelectField<U> mapping(Class<U> toType, Function14<? super UUID, ? super String, ? super UUID, ? super String, ? super Map<java.lang.String, java.lang.String>, ? super Map<java.lang.String, java.lang.String>, ? super Map<java.lang.String, java.lang.String>, ? super String, ? super LocalDateTime, ? super LocalDateTime, ? super String, ? super Integer, ? super LocalDateTime, ? super LocalDateTime, ? extends U> from) {
+        return convertFrom(toType, Records.mapping(from));
     }
 }

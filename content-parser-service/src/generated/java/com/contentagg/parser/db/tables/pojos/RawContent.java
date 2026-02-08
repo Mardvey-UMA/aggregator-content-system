@@ -6,9 +6,8 @@ package com.contentagg.parser.db.tables.pojos;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
-
-import org.jooq.JSONB;
 
 
 /**
@@ -23,9 +22,9 @@ public class RawContent implements Serializable {
     private String contentHash;
     private UUID sourceId;
     private String sourceType;
-    private JSONB rawData;
-    private JSONB rawMedia;
-    private JSONB downloadedMedia;
+    private Map<java.lang.String, java.lang.String> rawData;
+    private Map<java.lang.String, java.lang.String> rawMedia;
+    private Map<java.lang.String, java.lang.String> downloadedMedia;
     private String processingStatus;
     private LocalDateTime receivedAt;
     private LocalDateTime processedAt;
@@ -58,9 +57,9 @@ public class RawContent implements Serializable {
         String contentHash,
         UUID sourceId,
         String sourceType,
-        JSONB rawData,
-        JSONB rawMedia,
-        JSONB downloadedMedia,
+        Map<java.lang.String, java.lang.String> rawData,
+        Map<java.lang.String, java.lang.String> rawMedia,
+        Map<java.lang.String, java.lang.String> downloadedMedia,
         String processingStatus,
         LocalDateTime receivedAt,
         LocalDateTime processedAt,
@@ -86,22 +85,21 @@ public class RawContent implements Serializable {
     }
 
     /**
-     * Getter for <code>public.raw_content.id</code>.
+     * Getter for <code>parser.raw_content.id</code>.
      */
     public UUID getId() {
         return this.id;
     }
 
     /**
-     * Setter for <code>public.raw_content.id</code>.
+     * Setter for <code>parser.raw_content.id</code>.
      */
-    public RawContent setId(UUID id) {
+    public void setId(UUID id) {
         this.id = id;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.content_hash</code>. SHA-256 hash for
+     * Getter for <code>parser.raw_content.content_hash</code>. SHA-256 hash for
      * deduplication
      */
     public String getContentHash() {
@@ -109,97 +107,91 @@ public class RawContent implements Serializable {
     }
 
     /**
-     * Setter for <code>public.raw_content.content_hash</code>. SHA-256 hash for
+     * Setter for <code>parser.raw_content.content_hash</code>. SHA-256 hash for
      * deduplication
      */
-    public RawContent setContentHash(String contentHash) {
+    public void setContentHash(String contentHash) {
         this.contentHash = contentHash;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.source_id</code>.
+     * Getter for <code>parser.raw_content.source_id</code>.
      */
     public UUID getSourceId() {
         return this.sourceId;
     }
 
     /**
-     * Setter for <code>public.raw_content.source_id</code>.
+     * Setter for <code>parser.raw_content.source_id</code>.
      */
-    public RawContent setSourceId(UUID sourceId) {
+    public void setSourceId(UUID sourceId) {
         this.sourceId = sourceId;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.source_type</code>.
+     * Getter for <code>parser.raw_content.source_type</code>.
      */
     public String getSourceType() {
         return this.sourceType;
     }
 
     /**
-     * Setter for <code>public.raw_content.source_type</code>.
+     * Setter for <code>parser.raw_content.source_type</code>.
      */
-    public RawContent setSourceType(String sourceType) {
+    public void setSourceType(String sourceType) {
         this.sourceType = sourceType;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.raw_data</code>. Original data from
+     * Getter for <code>parser.raw_content.raw_data</code>. Original data from
      * source in JSON format
      */
-    public JSONB getRawData() {
+    public Map<java.lang.String, java.lang.String> getRawData() {
         return this.rawData;
     }
 
     /**
-     * Setter for <code>public.raw_content.raw_data</code>. Original data from
+     * Setter for <code>parser.raw_content.raw_data</code>. Original data from
      * source in JSON format
      */
-    public RawContent setRawData(JSONB rawData) {
+    public void setRawData(Map<java.lang.String, java.lang.String> rawData) {
         this.rawData = rawData;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.raw_media</code>. Original media URLs
+     * Getter for <code>parser.raw_content.raw_media</code>. Original media URLs
      * from source
      */
-    public JSONB getRawMedia() {
+    public Map<java.lang.String, java.lang.String> getRawMedia() {
         return this.rawMedia;
     }
 
     /**
-     * Setter for <code>public.raw_content.raw_media</code>. Original media URLs
+     * Setter for <code>parser.raw_content.raw_media</code>. Original media URLs
      * from source
      */
-    public RawContent setRawMedia(JSONB rawMedia) {
+    public void setRawMedia(Map<java.lang.String, java.lang.String> rawMedia) {
         this.rawMedia = rawMedia;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.downloaded_media</code>. S3 paths
+     * Getter for <code>parser.raw_content.downloaded_media</code>. S3 paths
      * after media download
      */
-    public JSONB getDownloadedMedia() {
+    public Map<java.lang.String, java.lang.String> getDownloadedMedia() {
         return this.downloadedMedia;
     }
 
     /**
-     * Setter for <code>public.raw_content.downloaded_media</code>. S3 paths
+     * Setter for <code>parser.raw_content.downloaded_media</code>. S3 paths
      * after media download
      */
-    public RawContent setDownloadedMedia(JSONB downloadedMedia) {
+    public void setDownloadedMedia(Map<java.lang.String, java.lang.String> downloadedMedia) {
         this.downloadedMedia = downloadedMedia;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.processing_status</code>. PENDING,
+     * Getter for <code>parser.raw_content.processing_status</code>. PENDING,
      * PROCESSING, COMPLETED, FAILED, SKIPPED
      */
     public String getProcessingStatus() {
@@ -207,102 +199,95 @@ public class RawContent implements Serializable {
     }
 
     /**
-     * Setter for <code>public.raw_content.processing_status</code>. PENDING,
+     * Setter for <code>parser.raw_content.processing_status</code>. PENDING,
      * PROCESSING, COMPLETED, FAILED, SKIPPED
      */
-    public RawContent setProcessingStatus(String processingStatus) {
+    public void setProcessingStatus(String processingStatus) {
         this.processingStatus = processingStatus;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.received_at</code>.
+     * Getter for <code>parser.raw_content.received_at</code>.
      */
     public LocalDateTime getReceivedAt() {
         return this.receivedAt;
     }
 
     /**
-     * Setter for <code>public.raw_content.received_at</code>.
+     * Setter for <code>parser.raw_content.received_at</code>.
      */
-    public RawContent setReceivedAt(LocalDateTime receivedAt) {
+    public void setReceivedAt(LocalDateTime receivedAt) {
         this.receivedAt = receivedAt;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.processed_at</code>.
+     * Getter for <code>parser.raw_content.processed_at</code>.
      */
     public LocalDateTime getProcessedAt() {
         return this.processedAt;
     }
 
     /**
-     * Setter for <code>public.raw_content.processed_at</code>.
+     * Setter for <code>parser.raw_content.processed_at</code>.
      */
-    public RawContent setProcessedAt(LocalDateTime processedAt) {
+    public void setProcessedAt(LocalDateTime processedAt) {
         this.processedAt = processedAt;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.error_message</code>.
+     * Getter for <code>parser.raw_content.error_message</code>.
      */
     public String getErrorMessage() {
         return this.errorMessage;
     }
 
     /**
-     * Setter for <code>public.raw_content.error_message</code>.
+     * Setter for <code>parser.raw_content.error_message</code>.
      */
-    public RawContent setErrorMessage(String errorMessage) {
+    public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.retry_count</code>.
+     * Getter for <code>parser.raw_content.retry_count</code>.
      */
     public Integer getRetryCount() {
         return this.retryCount;
     }
 
     /**
-     * Setter for <code>public.raw_content.retry_count</code>.
+     * Setter for <code>parser.raw_content.retry_count</code>.
      */
-    public RawContent setRetryCount(Integer retryCount) {
+    public void setRetryCount(Integer retryCount) {
         this.retryCount = retryCount;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.created_at</code>.
+     * Getter for <code>parser.raw_content.created_at</code>.
      */
     public LocalDateTime getCreatedAt() {
         return this.createdAt;
     }
 
     /**
-     * Setter for <code>public.raw_content.created_at</code>.
+     * Setter for <code>parser.raw_content.created_at</code>.
      */
-    public RawContent setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-        return this;
     }
 
     /**
-     * Getter for <code>public.raw_content.updated_at</code>.
+     * Getter for <code>parser.raw_content.updated_at</code>.
      */
     public LocalDateTime getUpdatedAt() {
         return this.updatedAt;
     }
 
     /**
-     * Setter for <code>public.raw_content.updated_at</code>.
+     * Setter for <code>parser.raw_content.updated_at</code>.
      */
-    public RawContent setUpdatedAt(LocalDateTime updatedAt) {
+    public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
-        return this;
     }
 
     @Override

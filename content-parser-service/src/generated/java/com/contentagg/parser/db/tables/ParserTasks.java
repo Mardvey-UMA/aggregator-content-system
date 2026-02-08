@@ -6,7 +6,7 @@ package com.contentagg.parser.db.tables;
 
 import com.contentagg.parser.db.Indexes;
 import com.contentagg.parser.db.Keys;
-import com.contentagg.parser.db.Public;
+import com.contentagg.parser.db.Parser;
 import com.contentagg.parser.db.tables.records.ParserTasksRecord;
 
 import java.time.LocalDateTime;
@@ -14,16 +14,21 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 import org.jooq.Condition;
 import org.jooq.Field;
+import org.jooq.Function12;
 import org.jooq.Index;
 import org.jooq.Name;
 import org.jooq.PlainSQL;
 import org.jooq.QueryPart;
+import org.jooq.Records;
+import org.jooq.Row12;
 import org.jooq.SQL;
 import org.jooq.Schema;
 import org.jooq.Select;
+import org.jooq.SelectField;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
@@ -43,7 +48,7 @@ public class ParserTasks extends TableImpl<ParserTasksRecord> {
     private static final long serialVersionUID = 1L;
 
     /**
-     * The reference instance of <code>public.parser_tasks</code>
+     * The reference instance of <code>parser.parser_tasks</code>
      */
     public static final ParserTasks PARSER_TASKS = new ParserTasks();
 
@@ -56,62 +61,62 @@ public class ParserTasks extends TableImpl<ParserTasksRecord> {
     }
 
     /**
-     * The column <code>public.parser_tasks.id</code>.
+     * The column <code>parser.parser_tasks.id</code>.
      */
     public final TableField<ParserTasksRecord, UUID> ID = createField(DSL.name("id"), SQLDataType.UUID.nullable(false).defaultValue(DSL.field(DSL.raw("gen_random_uuid()"), SQLDataType.UUID)), this, "");
 
     /**
-     * The column <code>public.parser_tasks.source_id</code>.
+     * The column <code>parser.parser_tasks.source_id</code>.
      */
     public final TableField<ParserTasksRecord, UUID> SOURCE_ID = createField(DSL.name("source_id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
-     * The column <code>public.parser_tasks.source_type</code>.
+     * The column <code>parser.parser_tasks.source_type</code>.
      */
     public final TableField<ParserTasksRecord, String> SOURCE_TYPE = createField(DSL.name("source_type"), SQLDataType.VARCHAR(50).nullable(false), this, "");
 
     /**
-     * The column <code>public.parser_tasks.task_type</code>.
+     * The column <code>parser.parser_tasks.task_type</code>.
      */
     public final TableField<ParserTasksRecord, String> TASK_TYPE = createField(DSL.name("task_type"), SQLDataType.VARCHAR(50).nullable(false), this, "");
 
     /**
-     * The column <code>public.parser_tasks.status</code>.
+     * The column <code>parser.parser_tasks.status</code>.
      */
     public final TableField<ParserTasksRecord, String> STATUS = createField(DSL.name("status"), SQLDataType.VARCHAR(50).nullable(false), this, "");
 
     /**
-     * The column <code>public.parser_tasks.scheduled_at</code>.
+     * The column <code>parser.parser_tasks.scheduled_at</code>.
      */
     public final TableField<ParserTasksRecord, LocalDateTime> SCHEDULED_AT = createField(DSL.name("scheduled_at"), SQLDataType.LOCALDATETIME(6).nullable(false), this, "");
 
     /**
-     * The column <code>public.parser_tasks.started_at</code>.
+     * The column <code>parser.parser_tasks.started_at</code>.
      */
     public final TableField<ParserTasksRecord, LocalDateTime> STARTED_AT = createField(DSL.name("started_at"), SQLDataType.LOCALDATETIME(6), this, "");
 
     /**
-     * The column <code>public.parser_tasks.completed_at</code>.
+     * The column <code>parser.parser_tasks.completed_at</code>.
      */
     public final TableField<ParserTasksRecord, LocalDateTime> COMPLETED_AT = createField(DSL.name("completed_at"), SQLDataType.LOCALDATETIME(6), this, "");
 
     /**
-     * The column <code>public.parser_tasks.error_message</code>.
+     * The column <code>parser.parser_tasks.error_message</code>.
      */
     public final TableField<ParserTasksRecord, String> ERROR_MESSAGE = createField(DSL.name("error_message"), SQLDataType.CLOB, this, "");
 
     /**
-     * The column <code>public.parser_tasks.retry_count</code>.
+     * The column <code>parser.parser_tasks.retry_count</code>.
      */
     public final TableField<ParserTasksRecord, Integer> RETRY_COUNT = createField(DSL.name("retry_count"), SQLDataType.INTEGER.defaultValue(DSL.field(DSL.raw("0"), SQLDataType.INTEGER)), this, "");
 
     /**
-     * The column <code>public.parser_tasks.created_at</code>.
+     * The column <code>parser.parser_tasks.created_at</code>.
      */
     public final TableField<ParserTasksRecord, LocalDateTime> CREATED_AT = createField(DSL.name("created_at"), SQLDataType.LOCALDATETIME(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.LOCALDATETIME)), this, "");
 
     /**
-     * The column <code>public.parser_tasks.updated_at</code>.
+     * The column <code>parser.parser_tasks.updated_at</code>.
      */
     public final TableField<ParserTasksRecord, LocalDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.LOCALDATETIME(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.LOCALDATETIME)), this, "");
 
@@ -124,21 +129,21 @@ public class ParserTasks extends TableImpl<ParserTasksRecord> {
     }
 
     /**
-     * Create an aliased <code>public.parser_tasks</code> table reference
+     * Create an aliased <code>parser.parser_tasks</code> table reference
      */
     public ParserTasks(String alias) {
         this(DSL.name(alias), PARSER_TASKS);
     }
 
     /**
-     * Create an aliased <code>public.parser_tasks</code> table reference
+     * Create an aliased <code>parser.parser_tasks</code> table reference
      */
     public ParserTasks(Name alias) {
         this(alias, PARSER_TASKS);
     }
 
     /**
-     * Create a <code>public.parser_tasks</code> table reference
+     * Create a <code>parser.parser_tasks</code> table reference
      */
     public ParserTasks() {
         this(DSL.name("parser_tasks"), null);
@@ -146,7 +151,7 @@ public class ParserTasks extends TableImpl<ParserTasksRecord> {
 
     @Override
     public Schema getSchema() {
-        return aliased() ? null : Public.PUBLIC;
+        return aliased() ? null : Parser.PARSER;
     }
 
     @Override
@@ -280,5 +285,29 @@ public class ParserTasks extends TableImpl<ParserTasksRecord> {
     @Override
     public ParserTasks whereNotExists(Select<?> select) {
         return where(DSL.notExists(select));
+    }
+
+    // -------------------------------------------------------------------------
+    // Row12 type methods
+    // -------------------------------------------------------------------------
+
+    @Override
+    public Row12<UUID, UUID, String, String, String, LocalDateTime, LocalDateTime, LocalDateTime, String, Integer, LocalDateTime, LocalDateTime> fieldsRow() {
+        return (Row12) super.fieldsRow();
+    }
+
+    /**
+     * Convenience mapping calling {@link SelectField#convertFrom(Function)}.
+     */
+    public <U> SelectField<U> mapping(Function12<? super UUID, ? super UUID, ? super String, ? super String, ? super String, ? super LocalDateTime, ? super LocalDateTime, ? super LocalDateTime, ? super String, ? super Integer, ? super LocalDateTime, ? super LocalDateTime, ? extends U> from) {
+        return convertFrom(Records.mapping(from));
+    }
+
+    /**
+     * Convenience mapping calling {@link SelectField#convertFrom(Class,
+     * Function)}.
+     */
+    public <U> SelectField<U> mapping(Class<U> toType, Function12<? super UUID, ? super UUID, ? super String, ? super String, ? super String, ? super LocalDateTime, ? super LocalDateTime, ? super LocalDateTime, ? super String, ? super Integer, ? super LocalDateTime, ? super LocalDateTime, ? extends U> from) {
+        return convertFrom(toType, Records.mapping(from));
     }
 }
